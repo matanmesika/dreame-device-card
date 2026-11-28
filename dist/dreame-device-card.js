@@ -370,10 +370,29 @@ class DreameDeviceCard extends HTMLElement {
     this._render();
   }
   set hass(hass) {
+    const first = !this._hass;
     this._hass = hass;
     this._watchRegistry();
     if (this._config && !this._resolved && !this._resolving) this._discover();
+    if (!first && this._resolved && !this._relevantChanged(hass)) return;
     this._render();
+  }
+  // Home Assistant hands every card a new hass object on each state change anywhere in the
+  // house (several times a second). Rebuilding the card each time costs CPU, makes icons flash
+  // and can swallow taps, so only redraw when one of this card's own entities or the language
+  // changed (and at least every 30 s, for anything shown relative to the current time).
+  _relevantChanged(hass) {
+    const seen = this._seen || {};
+    const next = { __lang: hass.locale?.language || hass.language, __now: seen.__now || 0 };
+    let changed = next.__lang !== seen.__lang || Date.now() - next.__now > 30000;
+    for (const id of Object.values(this._roles || {})) {
+      if (typeof id !== "string" || !id) continue;
+      next[id] = hass.states[id];
+      if (next[id] !== seen[id]) changed = true;
+    }
+    if (changed) next.__now = Date.now();
+    this._seen = next;
+    return changed;
   }
   _watchRegistry() {
     const connection = this._hass?.connection;
