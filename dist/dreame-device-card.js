@@ -303,24 +303,38 @@ const DEVICE_ART = `<svg viewBox="0 0 200 300" aria-hidden="true">
   <rect x="50" y="255" width="100" height="7" rx="3" fill="var(--primary-color)" opacity=".8"/>
 </svg>`;
 
-// Update the card without replacing its <ha-card>. Themes style cards through card-mod,
-// which attaches to the card's ha-card once and keeps its styles in the shadow root;
-// rebuilding the whole shadow root dropped both, so the card lost the theme's glass.
+// Update the card in place instead of rebuilding it. Themes style cards through card-mod,
+// which attaches to the card's ha-card once and keeps its styles in the shadow root, so the
+// ha-card must stay. Everything else is updated node by node as well: an element whose tag is
+// unchanged is kept and only its changed attributes and text are written, so a state change
+// (or opening a pop-up) no longer replaces every button, icon and the <style>. Replacing them
+// made the buttons flash white (drawn unstyled for a moment) on top of the theme's glass.
+// Form fields are replaced only when their markup changes, so their typed value follows the
+// markup exactly as before.
 function paintShadow(root, html) {
-  const card = root.children ? [...root.children].find((n) => n.localName === "ha-card") : null;
-  if (!card) { root.innerHTML = html; return; }
+  if (!root.children || ![...root.children].some((n) => n.localName === "ha-card")) {
+    root.innerHTML = html;
+    return;
+  }
   const tpl = document.createElement("template");
   tpl.innerHTML = html;
-  const nodes = [...tpl.content.childNodes];
-  const next = nodes.find((n) => n.localName === "ha-card");
-  if (!next) { root.innerHTML = html; return; }
-  for (const a of [...card.attributes]) if (!next.hasAttribute(a.name)) card.removeAttribute(a.name);
-  for (const a of [...next.attributes]) if (card.getAttribute(a.name) !== a.value) card.setAttribute(a.name, a.value);
-  card.replaceChildren(...next.childNodes);
-  for (const n of [...root.childNodes]) if (n !== card && n.localName !== "card-mod") n.remove();
-  const at = nodes.indexOf(next);
-  card.before(...nodes.slice(0, at));
-  card.after(...nodes.slice(at + 1));
+  const ours = (parent) => [...parent.childNodes].filter((n) => n.localName !== "card-mod");
+  const isField = (n) => n.localName === "input" || n.localName === "select" || n.localName === "textarea";
+  const sync = (have, want) => {
+    if (have.nodeType !== want.nodeType || have.localName !== want.localName) { have.replaceWith(want); return; }
+    if (have.nodeType !== 1) { if (have.nodeValue !== want.nodeValue) have.nodeValue = want.nodeValue; return; }
+    if (isField(have)) { if (have.outerHTML !== want.outerHTML) have.replaceWith(want); return; }
+    for (const a of [...have.attributes]) if (!want.hasAttribute(a.name)) have.removeAttribute(a.name);
+    for (const a of [...want.attributes]) if (have.getAttribute(a.name) !== a.value) have.setAttribute(a.name, a.value);
+    children(have, want);
+  };
+  const children = (have, want) => {
+    const next = ours(want);
+    const current = ours(have);
+    next.forEach((w, i) => { if (current[i]) sync(current[i], w); else have.append(w); });
+    for (const extra of current.slice(next.length)) extra.remove();
+  };
+  children(root, tpl.content);
 }
 
 class DreameDeviceCard extends HTMLElement {
@@ -339,6 +353,8 @@ class DreameDeviceCard extends HTMLElement {
     this._scrolling = false;
     this.shadowRoot.addEventListener("error", (event) => {
       if (event.target?.classList?.contains("dreame-wordmark")) {
+        // Kept in the markup (not only on the element), so later in-place updates keep the fallback.
+        this._logoFailed = true;
         event.target.parentElement?.classList.add("logo-failed");
       }
       // Bundled photo missing (e.g. a manual install without it): fall back to the drawing.
@@ -744,7 +760,7 @@ class DreameDeviceCard extends HTMLElement {
     const progressLabel = progress === undefined ? "" : `<div class="progress-label" role="progressbar" aria-label="${escapeHTML(this._t(this._activityTone() === "cleaning" ? "clean_progress" : "dry_progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}">${progress}%</div>`;
     const confirm = this._confirm ? `<div class="confirmation" role="alertdialog" aria-label="${this._t(this._confirm)}"><p>${this._t("reset_confirm")}</p><div class="actions"><button data-cancel>${this._t("cancel")}</button><button data-confirm class="danger">${this._t("confirm")}</button></div></div>` : "";
     const html = `<style>${DREAME_STYLES}</style><ha-card dir="${this._direction}" data-device-state="${this._activityTone()}" data-battery="${this._batteryTone()}" data-dark-mode="${Boolean(this._hass?.themes?.darkMode)}">
-      <header><div class="heading"><div class="dreame-brand" dir="ltr"><img class="dreame-wordmark" src="${DREAME_LOGO_URL}" alt="Dreame" width="120" height="18" loading="eager" decoding="async"><span class="dreame-brand-fallback">DREAME · WET &amp; DRY</span></div><h2>${escapeHTML(title)}</h2><div class="activity">${escapeHTML(this._value("work"))}</div>${this._roles.vacuum ? `<button class="native-link" data-native>${this._t("native")}</button>` : ""}</div><div class="device-badge"><div class="hero">${ring}${image}</div>${progressLabel}</div></header>
+      <header><div class="heading"><div class="dreame-brand${this._logoFailed ? " logo-failed" : ""}" dir="ltr"><img class="dreame-wordmark" src="${DREAME_LOGO_URL}" alt="Dreame" width="120" height="18" loading="eager" decoding="async"><span class="dreame-brand-fallback">DREAME · WET &amp; DRY</span></div><h2>${escapeHTML(title)}</h2><div class="activity">${escapeHTML(this._value("work"))}</div>${this._roles.vacuum ? `<button class="native-link" data-native>${this._t("native")}</button>` : ""}</div><div class="device-badge"><div class="hero">${ring}${image}</div>${progressLabel}</div></header>
       <div class="summary">${this._metric("battery", "mdi:battery")}${this._metric("online", "mdi:wifi")}</div>
       ${this._faultNotice()}
       ${this._maintenanceNotice()}
@@ -765,7 +781,12 @@ class DreameDeviceCard extends HTMLElement {
     this._renderedView = view;
     const panel = this.shadowRoot.querySelector("#device-panel");
     if (panel) panel.scrollTop = this._scrollPositions.get(view) || 0;
-    this.shadowRoot.querySelector(".hero img")?.addEventListener("error", (event) => { event.target.parentNode.innerHTML = DEVICE_ART; }, { once: true });
+    // The photo element is kept between updates: listen to it once.
+    const hero = this.shadowRoot.querySelector(".hero img");
+    if (hero && !hero.__fallbackBound) {
+      hero.__fallbackBound = true;
+      hero.addEventListener("error", (event) => { event.target.parentNode.innerHTML = DEVICE_ART; }, { once: true });
+    }
   }
   _click(event) {
     const target = event.target.closest("button");
