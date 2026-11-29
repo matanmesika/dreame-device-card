@@ -706,3 +706,14 @@ test('H15 shows the bundled app photo by default; H14, image: none and custom im
   widget.shadowRoot._handlers.error({ target: { classList: { contains: (n) => n === 'device-photo' } } });
   assert.equal(widget._photo(), '');
 });
+
+test('optional logo shows the JBL-style header tile instead of the wordmark, and must be a local URL', () => {
+  const c = card();
+  c._config = { language: 'en', logo: '/local/dreame.webp' };
+  c._render();
+  const html = c.shadowRoot.innerHTML;
+  assert.match(html, /<header class="with-logo"><div class="badge"><img src="\/local\/dreame\.webp"/);
+  assert.doesNotMatch(html, /class="dreame-wordmark"/);
+  assert.match(html, /<\/header>\s*<div class="top"><div class="device-pic">/);
+  assert.throws(() => get('validateConfig')({ logo: 'https://example.com/x.png' }));
+});
