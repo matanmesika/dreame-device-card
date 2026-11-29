@@ -303,6 +303,26 @@ const DEVICE_ART = `<svg viewBox="0 0 200 300" aria-hidden="true">
   <rect x="50" y="255" width="100" height="7" rx="3" fill="var(--primary-color)" opacity=".8"/>
 </svg>`;
 
+// Update the card without replacing its <ha-card>. Themes style cards through card-mod,
+// which attaches to the card's ha-card once and keeps its styles in the shadow root;
+// rebuilding the whole shadow root dropped both, so the card lost the theme's glass.
+function paintShadow(root, html) {
+  const card = root.children ? [...root.children].find((n) => n.localName === "ha-card") : null;
+  if (!card) { root.innerHTML = html; return; }
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  const nodes = [...tpl.content.childNodes];
+  const next = nodes.find((n) => n.localName === "ha-card");
+  if (!next) { root.innerHTML = html; return; }
+  for (const a of [...card.attributes]) if (!next.hasAttribute(a.name)) card.removeAttribute(a.name);
+  for (const a of [...next.attributes]) if (card.getAttribute(a.name) !== a.value) card.setAttribute(a.name, a.value);
+  card.replaceChildren(...next.childNodes);
+  for (const n of [...root.childNodes]) if (n !== card && n.localName !== "card-mod") n.remove();
+  const at = nodes.indexOf(next);
+  card.before(...nodes.slice(0, at));
+  card.after(...nodes.slice(at + 1));
+}
+
 class DreameDeviceCard extends HTMLElement {
   constructor() {
     super();
@@ -740,7 +760,7 @@ class DreameDeviceCard extends HTMLElement {
     if (html === this._renderedHTML) return;
     const previousPanel = this.shadowRoot.querySelector("#device-panel");
     if (previousPanel && this._renderedView) this._scrollPositions.set(this._renderedView, previousPanel.scrollTop);
-    this.shadowRoot.innerHTML = html;
+    paintShadow(this.shadowRoot, html);
     this._renderedHTML = html;
     this._renderedView = view;
     const panel = this.shadowRoot.querySelector("#device-panel");
