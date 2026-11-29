@@ -469,7 +469,8 @@ test('iPhone viewport uses normal HA page scrolling without clipping settings', 
 
 test('renderer only uses device-image fallback for the device illustration', () => {
   const source = fs.readFileSync(path.join(__dirname, '../dist/dreame-device-card.js'), 'utf8');
-  assert.match(source, /querySelector\("\.hero img"\)\?\.addEventListener\("error"/);
+  assert.match(source, /const hero = this\.shadowRoot\.querySelector\("\.hero img"\);/);
+  assert.match(source, /hero\.addEventListener\("error"/);
   assert.doesNotMatch(source, /querySelector\("img"\)\?\.addEventListener\("error"/);
 });
 
