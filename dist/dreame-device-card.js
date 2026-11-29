@@ -47,6 +47,7 @@ const ROLES = {
 };
 const TEXT = {
   he: {
+    editor_logo: "לוגו (אופציונלי, כתובת מקומית)",
     operation: "תפעול", status: "מצב המכשיר", maintenance: "תחזוקה", battery: "סוללה", work: "פעולה נוכחית",
     online: "חיבור לרשת", charging: "טעינה", connected: "מחובר", disconnected: "מנותק", yes: "כן", no: "לא",
     unknown: "לא ידוע", unavailable: "לא זמין", mode: "מצב ניקוי", suction: "עוצמת שאיבה", water: "כמות מים",
@@ -88,6 +89,7 @@ const TEXT = {
     maintenance_percent_unknown: "אין אחוז יתרה מאומת", maintenance_hours_unknown: "האחוז לא זמין; מוצגת יתרת הזמן שהמכשיר מדווח", maintenance_due: "נדרשת תחזוקה",
   },
   en: {
+    editor_logo: "Logo (optional, local URL)",
     operation: "Operation", status: "Device status", maintenance: "Maintenance", battery: "Battery", work: "Current activity",
     online: "Connectivity", charging: "Charging", connected: "Connected", disconnected: "Disconnected", yes: "Yes", no: "No",
     unknown: "Unknown", unavailable: "Unavailable", mode: "Cleaning mode", suction: "Suction", water: "Water level",
@@ -217,6 +219,9 @@ function validateConfig(config) {
   }
   if (config.image && config.image !== "none" && (typeof config.image !== "string" || !/^\/(?:local|api|hacsfiles)\/[^?#\s]+(?:\?[^#]*)?$/.test(config.image))) {
     throw new Error("image must be a local /local/, /api/ or /hacsfiles/ URL");
+  }
+  if (config.logo && (typeof config.logo !== "string" || !/^\/(?:local|api|hacsfiles)\/[^?#\s]+(?:\?[^#]*)?$/.test(config.logo))) {
+    throw new Error("logo must be a local /local/, /api/ or /hacsfiles/ URL");
   }
   if (config.height !== undefined && !(Number(config.height) >= 0)) throw new Error("height must be a number of pixels");
   if (config.language && !["he", "en"].includes(config.language)) throw new Error("language must be he or en");
@@ -408,6 +413,7 @@ class DreameDeviceCard extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    if (this.style) this.style.colorScheme = hass?.themes?.darkMode ? "dark" : "light"; // lists open in HA's dark/light mode
     this._watchRegistry();
     if (this._config && !this._resolved && !this._resolving) this._discover();
     if (!first && this._resolved && !this._relevantChanged(hass)) return;
@@ -758,10 +764,12 @@ class DreameDeviceCard extends HTMLElement {
     const progress = this._progressValue();
     const ring = progress === undefined ? "" : `<svg class="progress-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" pathLength="100"></circle><circle class="progress-value" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - progress}"></circle></svg>`;
     const progressLabel = progress === undefined ? "" : `<div class="progress-label" role="progressbar" aria-label="${escapeHTML(this._t(this._activityTone() === "cleaning" ? "clean_progress" : "dry_progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}">${progress}%</div>`;
+    const logo = this._config.logo || "";
+    const badge = `<div class="device-badge"><div class="hero">${ring}${image}</div>${progressLabel}</div>`;
     const confirm = this._confirm ? `<div class="confirmation" role="alertdialog" aria-label="${this._t(this._confirm)}"><p>${this._t("reset_confirm")}</p><div class="actions"><button data-cancel>${this._t("cancel")}</button><button data-confirm class="danger">${this._t("confirm")}</button></div></div>` : "";
     const html = `<style>${DREAME_STYLES}</style><ha-card dir="${this._direction}" data-device-state="${this._activityTone()}" data-battery="${this._batteryTone()}" data-dark-mode="${Boolean(this._hass?.themes?.darkMode)}">
-      <header><div class="heading"><div class="dreame-brand${this._logoFailed ? " logo-failed" : ""}" dir="ltr"><img class="dreame-wordmark" src="${DREAME_LOGO_URL}" alt="Dreame" width="120" height="18" loading="eager" decoding="async"><span class="dreame-brand-fallback">DREAME · WET &amp; DRY</span></div><h2>${escapeHTML(title)}</h2><div class="activity">${escapeHTML(this._value("work"))}</div>${this._roles.vacuum ? `<button class="native-link" data-native>${this._t("native")}</button>` : ""}</div><div class="device-badge"><div class="hero">${ring}${image}</div>${progressLabel}</div></header>
-      <div class="summary">${this._metric("battery", "mdi:battery")}${this._metric("online", "mdi:wifi")}</div>
+      <header class="${logo ? "with-logo" : ""}">${logo ? `<div class="badge"><img src="${escapeHTML(logo)}" alt="Dreame"></div>` : ""}<div class="heading">${logo ? "" : `<div class="dreame-brand${this._logoFailed ? " logo-failed" : ""}" dir="ltr"><img class="dreame-wordmark" src="${DREAME_LOGO_URL}" alt="Dreame" width="120" height="18" loading="eager" decoding="async"><span class="dreame-brand-fallback">DREAME · WET &amp; DRY</span></div>`}<h2>${escapeHTML(title)}</h2><div class="activity">${escapeHTML(this._value("work"))}</div>${this._roles.vacuum ? `<button class="native-link" data-native>${this._t("native")}</button>` : ""}</div>${logo ? "" : badge}</header>
+      ${logo ? `<div class="top"><div class="device-pic">${image}${progressLabel}</div><div class="summary">${this._metric("battery", "mdi:battery")}${this._metric("online", "mdi:wifi")}</div></div>` : `<div class="summary">${this._metric("battery", "mdi:battery")}${this._metric("online", "mdi:wifi")}</div>`}
       ${this._faultNotice()}
       ${this._maintenanceNotice()}
       ${ready ? this._home() : ""}
@@ -878,7 +886,7 @@ const DREAME_STYLES = `
   .summary,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}.metric{display:grid;grid-template-columns:24px 1fr;gap:6px 10px;align-items:center;padding:12px;border-radius:16px;background:var(--secondary-background-color);min-width:0}.metric ha-icon{grid-row:span 2;color:var(--primary-color)}.metric span{font-size:11px;color:var(--secondary-text-color)}.metric strong{font-size:15px;overflow-wrap:anywhere}
   .hero{height:215px;display:flex;justify-content:center;margin:4px auto 12px}.hero svg{height:100%;max-width:100%}.hero img{height:100%;max-width:100%;object-fit:contain}
   nav{display:flex;background:var(--secondary-background-color);padding:4px;border-radius:14px;gap:4px}nav button{flex:1;font-size:12px;min-width:0;padding:12px 5px;border:0;border-radius:10px;background:transparent}nav button[aria-selected=true]{background:var(--ha-card-background,var(--card-background-color));color:var(--primary-color);box-shadow:var(--ha-card-box-shadow,none)}
-  button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--divider-color);border-radius:12px;background:var(--secondary-background-color);min-height:44px;padding:10px 14px}button:disabled,input:disabled,select:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--primary-color);outline-offset:3px}
+  button,input,select{font:inherit;color:inherit}option{background-color:var(--primary-background-color,#fff);color:var(--primary-text-color,#111)}button{cursor:pointer;border:1px solid var(--divider-color);border-radius:12px;background:var(--secondary-background-color);min-height:44px;padding:10px 14px}button:disabled,input:disabled,select:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--primary-color);outline-offset:3px}
   .panel{padding-top:18px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.action{display:flex;align-items:center;justify-content:center;gap:7px;flex:1 1 120px;font-size:12px}.action ha-icon{--mdc-icon-size:20px;color:var(--primary-color)}
   .row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--divider-color);font-size:13px}.row>span:first-child{flex:1;min-width:0}.input{flex:0 1 58%;min-width:0}.input select{width:100%;text-overflow:ellipsis}.input:has(input[type=checkbox]){flex:none;display:flex;align-items:center;gap:8px}select,input[type=time]{border:1px solid var(--divider-color);border-radius:9px;background:var(--secondary-background-color);padding:10px;min-height:44px;box-sizing:border-box;max-width:100%}input[type=checkbox]{width:38px;height:24px;accent-color:var(--primary-color);cursor:pointer}input[type=range]{width:100%;accent-color:var(--primary-color);min-height:32px;margin:0}.levels{display:flex;justify-content:space-between;font-size:10px;color:var(--secondary-text-color)}.levels .selected{color:var(--primary-color);font-weight:700}
   details{margin-top:18px}summary{cursor:pointer;min-height:44px;line-height:44px;font-size:13px}.muted,small{font-size:12px;color:var(--secondary-text-color);line-height:1.6}.notice,.confirmation{font-size:13px;line-height:1.6;padding:12px;border-radius:12px;background:var(--secondary-background-color)}.notice button{font-size:12px}.alert{display:flex;align-items:center;gap:8px;font-size:13px;padding:12px;margin-bottom:8px;background:var(--secondary-background-color);border-inline-start:3px solid var(--error-color);border-radius:8px}.alert ha-icon,.danger{color:var(--error-color)}.consumable{padding:4px 14px 14px;border:1px solid var(--divider-color);border-radius:16px;margin-bottom:14px}.consumable .row{border:0}.consumable progress{width:100%;height:8px;accent-color:var(--primary-color)}.consumable small{display:block;margin:4px 0 12px}.consumable .action{width:100%}footer{text-align:center;font-size:10px;color:var(--secondary-text-color);line-height:1.6;margin-top:18px}
@@ -942,6 +950,13 @@ const DREAME_STYLES = `
   .metric-online[data-connection=online],.metric-online[data-connection=online] ha-icon{color:var(--success-color,var(--green-color,#43a047));opacity:1}
   .metric-online[data-connection=offline],.metric-online[data-connection=offline] ha-icon{color:var(--error-color,var(--red-color,#db4437));opacity:1}
   .metric-online[data-connection=unknown],.metric-online[data-connection=unknown] ha-icon{color:var(--disabled-text-color,var(--secondary-text-color))}
+  /* Optional logo (config: logo): the same header as the JBL card, a 40px logo tile, the model in one line and the activity under it. */
+  header.with-logo{gap:12px;min-height:0;margin-top:-2px}header.with-logo .badge{flex:none;width:40px;height:40px;border-radius:10px;overflow:hidden}header.with-logo .badge img{display:block;width:100%;height:100%;object-fit:cover}
+  header.with-logo h2{font-size:1.1rem;font-weight:500;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header.with-logo .activity{font-size:.85rem;min-height:0;margin-top:2px}header.with-logo .native-link{min-height:22px}
+  /* Check boxes take the theme's switch colour (as HA's own toggles), not a fixed state colour. */
+  input[type=checkbox]{accent-color:var(--switch-checked-color,var(--primary-color))}
+  /* With a logo the device picture sits on the left under the header, the battery and connection beside it. */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:12px 0 16px}.device-pic{flex:none;margin-inline-start:32px;margin-top:-10px;display:flex;flex-direction:column;align-items:center;gap:4px}.device-pic>img,.device-pic>svg{display:block;height:120px;width:auto;max-width:96px;object-fit:contain;background:none;border-radius:0}.top .summary{flex:0 1 auto;min-width:0;flex-direction:column;align-items:flex-end;gap:10px;margin:0 0 0 auto}
 `;
 class DreameDeviceCardEditor extends HTMLElement {
   constructor() {
@@ -960,6 +975,7 @@ class DreameDeviceCardEditor extends HTMLElement {
   setConfig(config) { this._config = validateConfig(config); this._render(); }
   set hass(hass) {
     this._hass = hass;
+    if (this.style) this.style.colorScheme = hass?.themes?.darkMode ? "dark" : "light"; // lists open in HA's dark/light mode
     if (hass.callWS && !this._loadingRegistry && !this._devices) {
       this._loadingRegistry = true;
       Promise.all([hass.callWS({ type: "config/device_registry/list" }), hass.callWS({ type: "config/entity_registry/list" })])
@@ -1027,11 +1043,12 @@ class DreameDeviceCardEditor extends HTMLElement {
       maintenance: ["filter", "brush", "filter_worn", "brush_worn", "reset_filter", "reset_brush"],
       operation: Object.keys(ROLES).filter((r) => !["vacuum", "battery", "work", "online", "charging", "clean_progress", "dry_progress", "clean_count", "runtime", "clean_today", "clean_week", "clean_sessions", "last_clean", "firmware", "clean_empty", "clean_empty_error", "dirty_full", "dirty_missing", "dirty_cleaning", "dirty_blocked", "warnings", "errors", "filter", "brush", "filter_worn", "brush_worn", "reset_filter", "reset_brush"].includes(r)),
     };
-    const html = `<style>:host{display:block;color:var(--primary-text-color);font:inherit}label{display:grid;gap:6px;font-size:13px;margin:12px 0}input,select{font:inherit;color:inherit;background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:8px;padding:10px;box-sizing:border-box;width:100%;min-height:44px}small{display:block;color:var(--secondary-text-color);line-height:1.5}details{border-top:1px solid var(--divider-color);margin-top:14px}summary{padding:14px 0;cursor:pointer}h3{font-size:15px}</style>
+    const html = `<style>:host{display:block;color:var(--primary-text-color);font:inherit}label{display:grid;gap:6px;font-size:13px;margin:12px 0}input,select{font:inherit;color:inherit;background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:8px;padding:10px;box-sizing:border-box;width:100%;min-height:44px}small{display:block;color:var(--secondary-text-color);line-height:1.5}details{border-top:1px solid var(--divider-color);margin-top:14px}summary{padding:14px 0;cursor:pointer}h3{font-size:15px}option{background-color:var(--primary-background-color,#fff);color:var(--primary-text-color,#111)}</style>
       <div dir="${(lang || this._hass?.language || "en").startsWith("he") ? "rtl" : "ltr"}">
       <label>${this._t("editor_title")}<input data-field="title" value="${escapeHTML(this._config.title || "")}"></label>
       <label>${this._t("editor_language")}<select data-field="language"><option value="" ${!lang ? "selected" : ""}>${this._t("automatic")}</option><option value="he" ${lang === "he" ? "selected" : ""}>עברית</option><option value="en" ${lang === "en" ? "selected" : ""}>English</option></select></label>
       <label>${this._t("editor_height")}<input type="number" min="0" step="10" inputmode="numeric" data-field="height" value="${escapeHTML(String(this._config.height || ""))}"></label>
+      <label>${this._t("editor_logo")}<input data-field="logo" placeholder="/local/dreame-logo.webp" value="${escapeHTML(this._config.logo || "")}"></label>
       <h3>${this._t("editor_entities")}</h3><small>${this._t("editor_note")}</small>
       ${profilePicker}${Object.entries(groups).map(([group, roles]) => `<details data-group="${group}" ${this._groups.has(group) ? "open" : ""}><summary>${this._t(group)}</summary>${this._groups.has(group) ? roles.map((r) => this._picker(r)).join("") : ""}</details>`).join("")}</div>`;
     if (html === this._html) return;
