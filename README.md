@@ -119,6 +119,7 @@ With a device selected, controls (buttons, selects, switches, numbers) must belo
 | `title` | device name | Heading shown above the activity. |
 | `language` | Home Assistant language | `en` or `he`. |
 | `height` | automatic | Fixed card height in pixels. Every tab keeps the same size and the content scrolls inside. Leave it out to let the card grow with each tab. |
+| `logo` | — | A company logo shown as a 40 px tile next to the title, like the other dashboard cards. The device picture then sits on the left under the title, with battery and connection on the right. A `/local/…`, `/api/…` or `/hacsfiles/…` URL. |
 | `image` | H15: photo shipped with the card · H14: built-in drawing | A `/local/…` or `/hacsfiles/…` picture for the device, or `none` for the built-in drawing. |
 | `entities` | automatic | Per-role overrides (see below). |
 
