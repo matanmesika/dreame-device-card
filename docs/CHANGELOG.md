@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.4 — 2026-11-29
+
+- The card keeps the theme's look: it now updates its content in place instead of rebuilding itself, so themes that style cards through card-mod (glass, borders, transparency) stay on after its first update. No changes to options or entities.
+
 ## v1.2.3 — 2026-11-28
 
 - Faster on phones and the Raspberry Pi: the card no longer rebuilds itself every time any entity in Home Assistant changes, only when one of its own entities (or the language) changes, plus once every 30 seconds. Icons no longer flash and taps are not lost while other devices update.
