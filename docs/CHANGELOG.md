@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.7 — 2026-11-30
+
+- The Dreame logo ships inside the card and shows by default (`logo: none` shows the name as text), and a new, sharper H15 Pro Heat picture with a versioned address. See docs/releases/v1.2.7.md.
+
 ## v1.2.6 — 2026-11-30
 
 - New `logo` option: a logo tile next to the title, with the device picture on the left under it and battery and connection on the right. Check boxes and lists follow the theme colours and Home Assistant's dark or light mode. See docs/releases/v1.2.6.md.
