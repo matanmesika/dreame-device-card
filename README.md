@@ -119,7 +119,7 @@ With a device selected, controls (buttons, selects, switches, numbers) must belo
 | `title` | device name | Heading shown above the activity. |
 | `language` | Home Assistant language | `en` or `he`. |
 | `height` | automatic | Fixed card height in pixels. Every tab keeps the same size and the content scrolls inside. Leave it out to let the card grow with each tab. |
-| `logo` | — | A company logo shown as a 40 px tile next to the title, like the other dashboard cards. The device picture then sits on the left under the title, with battery and connection on the right. A `/local/…`, `/api/…` or `/hacsfiles/…` URL. |
+| `logo` | Dreame logo (ships with the card) | `none` shows the brand name as text instead; a URL shows another logo. The logo is a 40 px tile next to the title, like the other dashboard cards. The device picture then sits on the left under the title, with battery and connection on the right. A `/local/…`, `/api/…` or `/hacsfiles/…` URL. |
 | `image` | H15: photo shipped with the card · H14: built-in drawing | A `/local/…` or `/hacsfiles/…` picture for the device, or `none` for the built-in drawing. |
 | `entities` | automatic | Per-role overrides (see below). |
 
@@ -191,7 +191,7 @@ Every role is optional. A missing entity hides its row instead of showing a wron
 
 ## Brand
 
-The Dreame wordmark comes from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Logo_of_Dreame.svg) (CC BY-SA 4.0, credited to Dreame Technology). This is an unofficial project, not affiliated with Dreame. Dreame's trademarks belong to their owner.
+The Dreame logo ships inside the card; no image is loaded from the internet. This is an unofficial project, not affiliated with Dreame. Dreame's trademarks belong to their owner.
 
 ## License
 
