@@ -441,7 +441,7 @@ test('editor changes profile and resets stale manual overrides without device wr
 
 test('iPhone viewport uses normal HA page scrolling without clipping settings', () => {
   const widget = card();
-  widget._config = { language: 'en', title: 'H15 Pro Heat' };
+  widget._config = { language: 'en', title: 'H15 Pro Heat', logo: 'none' };
   widget._hass = { states: {}, language: 'en' };
   widget._render();
   const output = widget.shadowRoot.innerHTML;
@@ -451,9 +451,6 @@ test('iPhone viewport uses normal HA page scrolling without clipping settings', 
   assert.match(output, /Washing and Drying Settings/);
   assert.match(output, /Device Settings/);
   assert.match(output, /Maintenance/);
-  assert.match(output, /src="https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/f\/f9\/Logo_of_Dreame\.svg"/);
-  assert.match(output, /class="dreame-wordmark"/);
-  assert.match(output, /width="120" height="18"/);
   assert.match(output, /data-dark-mode="false"/);
   assert.match(output, /\.dreame-brand img\{[^}]*background:transparent;padding:0;border-radius:0/);
   assert.match(output, /ha-card\[data-dark-mode=true\] \.dreame-brand img\{filter:invert\(1\) hue-rotate\(180deg\)/);
@@ -474,18 +471,13 @@ test('renderer only uses device-image fallback for the device illustration', () 
   assert.doesNotMatch(source, /querySelector\("img"\)\?\.addEventListener\("error"/);
 });
 
-test('unavailable external Dreame logo falls back to original brand text', () => {
+test('logo: none shows the brand name as text, with no image from outside the card', () => {
   const widget = card();
-  const added = [];
-  const img = {
-    classList: { contains: (name) => name === 'dreame-wordmark' },
-    parentElement: { classList: { add: (name) => added.push(name) } },
-  };
-  widget.shadowRoot._handlers.error({ target: img });
-  assert.deepEqual(added, ['logo-failed']);
+  widget._config = { ...widget._config, logo: 'none' };
   widget._render();
-  assert.match(widget.shadowRoot.innerHTML, /\.dreame-brand\.logo-failed \.dreame-brand-fallback\{display:inline\}/);
   assert.match(widget.shadowRoot.innerHTML, /DREAME · WET &amp; DRY/);
+  assert.doesNotMatch(widget.shadowRoot.innerHTML, /<img[^>]+https?:/);
+  assert.match(widget.shadowRoot.innerHTML, /\.dreame-brand\.logo-failed \.dreame-brand-fallback\{display:inline\}/);
 });
 
 test('manual write overrides cannot target a different Dreame device', () => {
@@ -694,7 +686,7 @@ test('the card has no footer caption and the editor can set or clear the height'
 
 test('H15 shows the bundled app photo by default; H14, image: none and custom images are respected', () => {
   const widget = card();
-  assert.equal(widget._photo(), '/local/community/dreame-device-card/h15_pro_heat_app.png');
+  assert.equal(widget._photo(), '/local/community/dreame-device-card/h15_pro_heat_app.png?v=1.2.7');
   widget._config = { language: 'en', model: 'H14' };
   assert.equal(widget._photo(), '');
   widget._config = { language: 'en', image: 'none' };
@@ -716,4 +708,13 @@ test('optional logo shows the JBL-style header tile instead of the wordmark, and
   assert.doesNotMatch(html, /class="dreame-wordmark"/);
   assert.match(html, /<\/header>\s*<div class="top"><div class="device-pic">/);
   assert.throws(() => get('validateConfig')({ logo: 'https://example.com/x.png' }));
+});
+
+test('the Dreame logo ships with the card and is the default header tile', () => {
+  const c = card();
+  c._config = { language: 'en' };
+  c._render();
+  assert.match(c.shadowRoot.innerHTML, /<header class="with-logo"><div class="badge"><img src="data:image\/webp;base64,/);
+  assert.doesNotMatch(c.shadowRoot.innerHTML, /https?:\/\/[^"]+\.(svg|png|webp)/);
+  get('validateConfig')({ logo: 'none' });
 });
