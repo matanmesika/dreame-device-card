@@ -76,7 +76,7 @@ const TEXT = {
     schedule_note: "לפי אזור הזמן של המכשיר. לתזמון חדש: קבע שעה ואז חזרה.",
     cleaning_settings: "הגדרות ניקוי", wash_settings: "ניקוי וייבוש", device_settings: "הגדרות המכשיר",
     back: "חזרה", save: "אישור בחירה",
-    tanks: "מיכלי מים", clean_tank: "מיכל מים נקיים", dirty_tank: "מיכל מים מלוכלכים",
+    tanks: "מיכלי מים", parts: "חלקים מתכלים", clean_tank: "מיכל מים נקיים", dirty_tank: "מיכל מים מלוכלכים",
     clean_empty: "התראת מים נקיים חסרים", clean_empty_error: "התראת מים נקיים חסרים",
     dirty_missing: "מיכל חסר", dirty_full: "מיכל מלא — יש לרוקן", dirty_cleaning: "נדרש ניקוי", dirty_blocked: "סתימה במיכל",
     tank_no_alert: "אין התראה מדווחת", tank_normal: "תקין", tank_note: "לא מדווח אחוז או מפלס רציף; המצב מבוסס על חיוויי המכשיר שאומתו.",
@@ -118,7 +118,7 @@ const TEXT = {
     schedule_note: "Uses the device timezone. For a new schedule: set time, then repeat.",
     cleaning_settings: "Cleaning settings", wash_settings: "Wash & dry", device_settings: "Device settings",
     back: "Back", save: "Confirm selection",
-    tanks: "Water tanks", clean_tank: "Clean water tank", dirty_tank: "Used water tank",
+    tanks: "Water tanks", parts: "Parts", clean_tank: "Clean water tank", dirty_tank: "Used water tank",
     clean_empty: "Clean water shortage alert", clean_empty_error: "Clean water shortage alert",
     dirty_missing: "Tank missing", dirty_full: "Tank full — empty it", dirty_cleaning: "Cleaning required", dirty_blocked: "Tank blockage",
     tank_no_alert: "No reported alert", tank_normal: "Normal", tank_note: "No percentage or continuous water level is reported; status uses verified device indicators.",
@@ -367,6 +367,7 @@ class DreameDeviceCard extends HTMLElement {
       if (event.target?.classList?.contains("device-photo") && !this._config?.image) { this._photoFailed = true; this._render(); }
     }, true);
     this.shadowRoot.addEventListener("click", (event) => this._click(event));
+    this.shadowRoot.addEventListener("keydown", (event) => { const el = event.target; if ((event.key === "Enter" || event.key === " ") && el?.dataset?.more && el.localName !== "button") { event.preventDefault(); el.click(); } });
     this.shadowRoot.addEventListener("change", (event) => this._change(event));
     this.shadowRoot.addEventListener("focusout", () => queueMicrotask(() => this._render()));
     this.shadowRoot.addEventListener("scroll", (event) => this._onScroll(event), { capture: true, passive: true });
@@ -561,7 +562,7 @@ class DreameDeviceCard extends HTMLElement {
   _metric(role, icon) {
     if (!this._roles[role]) return "";
     const connection = role === "online" ? ` data-connection="${this._state(role)?.state === "on" ? "online" : this._state(role)?.state === "off" ? "offline" : "unknown"}"` : "";
-    return `<div class="metric metric-${role}"${connection} title="${escapeHTML(this._t(role))}: ${escapeHTML(this._value(role))}"><ha-icon icon="${icon}"></ha-icon><span>${escapeHTML(this._t(role))}</span><strong>${escapeHTML(this._value(role))}</strong></div>`;
+    return `<div class="metric metric-${role}"${connection} data-more="${escapeHTML(this._roles[role])}" role="button" tabindex="0" title="${escapeHTML(this._t(role))}: ${escapeHTML(this._value(role))}"><ha-icon icon="${icon}"></ha-icon><span>${escapeHTML(this._t(role))}</span><strong>${escapeHTML(this._value(role))}</strong></div>`;
   }
   _button(role, icon) {
     if (!this._roles[role]) return "";
@@ -640,7 +641,10 @@ class DreameDeviceCard extends HTMLElement {
       : knownTankState ? this._t(tankFull ? "dirty_full" : "tank_normal")
         : this._t(complete ? "tank_no_alert" : "unknown");
     const indicatorsComplete = complete || knownTankState;
-    return `<section class="tank" data-alert="${active.length > 0 || tankFull}"><div class="row"><ha-icon icon="${kind === "clean" ? "mdi:water-outline" : "mdi:water-alert-outline"}"></ha-icon><strong>${this._t(`${kind}_tank`)}</strong></div><div class="tank-status">${escapeHTML(value)}</div>${!indicatorsComplete ? `<small>${this._t("tank_partial")}</small>` : ""}<small>${this._t("tank_note")}</small></section>`;
+    // A compact tile; tap it for the tank's own sensor. The notes about what the device reports move to the tooltip.
+    const sensor = this._roles[kind === "clean" ? "clean_empty" : this._roles.dirty_tank_status ? "dirty_tank_status" : "dirty_full"];
+    const tip = `${this._t(`${kind}_tank`)}: ${value}. ${!indicatorsComplete ? `${this._t("tank_partial")} ` : ""}${this._t("tank_note")}`;
+    return `<div class="mtile tank" data-alert="${active.length > 0 || tankFull}" ${sensor ? `data-more="${escapeHTML(sensor)}" role="button" tabindex="0"` : ""} title="${escapeHTML(tip)}"><ha-icon icon="${kind === "clean" ? "mdi:water-outline" : "mdi:water-alert-outline"}"></ha-icon><span class="txt"><span class="k">${this._t(`${kind}_tank`)}</span><span class="v">${escapeHTML(value)}</span></span></div>`;
   }
   _alertList() {
     const active = this._activeAlerts();
@@ -650,13 +654,14 @@ class DreameDeviceCard extends HTMLElement {
       const values = state.attributes.active_alerts || state.attributes.alerts || [];
       return Array.isArray(values) ? values.filter((v) => typeof v === "string") : [];
     }))];
-    const decodedHTML = decoded.map((text) => `<div class="alert"><ha-icon icon="mdi:alert-outline"></ha-icon>${escapeHTML(text)}</div>`).join("");
+    const errorsSensor = this._roles.errors || this._roles.warnings;
+    const decodedHTML = decoded.map((text) => `<div class="alert" ${errorsSensor ? `data-more="${escapeHTML(errorsSensor)}" role="button" tabindex="0"` : ""}><ha-icon icon="mdi:alert-outline"></ha-icon>${escapeHTML(text)}</div>`).join("");
     const reported = this._reportedCode("errors") > 0 || this._reportedCode("warnings") > 0 || this._state("vacuum")?.state === "error";
     const missingFault = (this._reportedCode("errors") > 0 || this._state("vacuum")?.state === "error") && !active.some((e) => /_h15_error_/.test(e.unique_id || "") || ["clean_empty_error", "dirty_missing", "dirty_full", "dirty_blocked"].some((r) => this._roles[r] === e.entity_id));
     // No alert entries means no verification, not a healthy device.
     const entries = this._alertEntries();
     const unknown = !entries.length || entries.some((e) => !["on", "off"].includes(this._hass.states[e.entity_id]?.state)) || this._reportedCode("errors") === undefined || this._reportedCode("warnings") === undefined;
-    return `${decodedHTML}${!decoded.length && active.length ? active.map((e) => `<div class="alert"><ha-icon icon="mdi:alert-outline"></ha-icon>${escapeHTML(this._hass.states[e.entity_id].attributes.friendly_name || e.original_name || e.entity_id)}</div>`).join("") : !decoded.length && reported ? `<div class="alert">${this._t(this._reportedCode("errors") > 0 || this._state("vacuum")?.state === "error" ? "fault_reported" : "warning_reported")}</div>` : !decoded.length ? `<p class="muted">${escapeHTML(this._t("no_alerts"))}</p>` : ""}
+    return `${decodedHTML}${!decoded.length && active.length ? active.map((e) => `<div class="alert" data-more="${escapeHTML(e.entity_id)}" role="button" tabindex="0"><ha-icon icon="mdi:alert-outline"></ha-icon>${escapeHTML(this._hass.states[e.entity_id].attributes.friendly_name || e.original_name || e.entity_id)}</div>`).join("") : !decoded.length && reported ? `<div class="alert">${this._t(this._reportedCode("errors") > 0 || this._state("vacuum")?.state === "error" ? "fault_reported" : "warning_reported")}</div>` : !decoded.length ? `<p class="muted">${escapeHTML(this._t("no_alerts"))}</p>` : ""}
       ${active.length && missingFault ? `<div class="alert">${this._t("fault_reported")}</div>` : ""}${unknown ? `<p class="muted">${escapeHTML(this._t("alert_unknown"))}</p>` : ""}`;
   }
   _consumable(role, reset) {
@@ -664,10 +669,11 @@ class DreameDeviceCard extends HTMLElement {
     if (!state) return "";
     const { percent, hours, required } = this._maintenanceState(role);
     const value = percent !== undefined ? `${percent}% ${this._t("remaining")}` : hours !== undefined ? `~${hours} h ${this._t("remaining")}` : this._t("unknown");
-    return `<section class="consumable" data-maintenance="${required ? "required" : percent === undefined ? "unknown" : "normal"}"><div class="row"><strong>${escapeHTML(this._t(role))}</strong><span>${escapeHTML(value)}</span></div>
-      ${percent !== undefined ? `<progress dir="${this._direction}" value="${percent}" max="100" aria-label="${escapeHTML(this._t(role))}"></progress>` : ""}
-      <small class="maintenance-status">${this._t(required ? "maintenance_required" : percent === undefined ? hours === undefined ? "maintenance_percent_unknown" : "maintenance_hours_unknown" : "maintenance_counter_ok")}</small>
-      ${this._button(reset, "mdi:restart")}</section>`;
+    // One line per part: its life left as a bar, what that means, and its reset button; tap the line for the sensor.
+    const status = this._t(required ? "maintenance_required" : percent === undefined ? hours === undefined ? "maintenance_percent_unknown" : "maintenance_hours_unknown" : "maintenance_counter_ok");
+    return `<div class="mtile part" data-maintenance="${required ? "required" : percent === undefined ? "unknown" : "normal"}" data-more="${escapeHTML(this._roles[role])}" role="button" tabindex="0" title="${escapeHTML(`${this._t(role)}: ${value} — ${status}`)}"><ha-icon icon="${role === "filter" ? "mdi:air-filter" : "mdi:brush"}"></ha-icon>
+      <span class="txt"><span class="top"><span class="k">${escapeHTML(this._t(role))}</span><span class="v">${escapeHTML(value)}</span></span>${percent !== undefined ? `<span class="bar" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHTML(this._t(role))}"><i style="width:${percent}%"></i></span>` : ""}<small class="maintenance-status">${status}</small></span>
+      ${this._button(reset, "mdi:restart")}</div>`;
   }
   _maintenanceState(role) {
     const state = this._state(role);
@@ -751,7 +757,8 @@ class DreameDeviceCard extends HTMLElement {
     if (this._tab === "devset") {
       return `${group("voice_settings", sub.voice_settings, this._value("language"))}${controls(["traction", "arm", "arm_smart", "arm_hot", "arm_suction", "arm_custom"])}${metrics([["firmware", "mdi:chip"]])}`;
     }
-    return `<h3>${this._t("tanks")}</h3>${this._tank("clean")}${this._tank("dirty")}${this._consumable("filter", "reset_filter")}${this._consumable("brush", "reset_brush")}<h3>${this._t("alerts")}</h3>${this._alertList()}`;
+    const parts = `${this._consumable("filter", "reset_filter")}${this._consumable("brush", "reset_brush")}`;
+    return `<h3>${this._t("tanks")}</h3><div class="mgrid">${this._tank("clean")}${this._tank("dirty")}</div>${parts ? `<h3>${this._t("parts")}</h3><div class="mlist">${parts}</div>` : ""}<h3>${this._t("alerts")}</h3>${this._alertList()}`;
   }
   _render() {
     if (!this._config || !this._hass) return;
@@ -773,7 +780,7 @@ class DreameDeviceCard extends HTMLElement {
     const badge = `<div class="device-badge"><div class="hero">${ring}${image}</div>${progressLabel}</div>`;
     const confirm = this._confirm ? `<div class="confirmation" role="alertdialog" aria-label="${this._t(this._confirm)}"><p>${this._t("reset_confirm")}</p><div class="actions"><button data-cancel>${this._t("cancel")}</button><button data-confirm class="danger">${this._t("confirm")}</button></div></div>` : "";
     const html = `<style>${DREAME_STYLES}</style><ha-card dir="${this._direction}" data-device-state="${this._activityTone()}" data-battery="${this._batteryTone()}" data-dark-mode="${Boolean(this._hass?.themes?.darkMode)}">
-      <header class="${logo ? "with-logo" : ""}">${logo ? `<div class="badge"><img src="${escapeHTML(logo)}" alt="Dreame"></div>` : ""}<div class="heading">${logo ? "" : `<div class="dreame-brand logo-failed" dir="ltr"><span class="dreame-brand-fallback">DREAME · WET &amp; DRY</span></div>`}<h2>${escapeHTML(title)}</h2><div class="activity">${escapeHTML(this._value("work"))}</div>${this._roles.vacuum ? `<button class="native-link" data-native>${this._t("native")}</button>` : ""}</div>${logo ? "" : badge}</header>
+      <header class="${logo ? "with-logo" : ""}">${logo ? `<div class="badge"><img src="${escapeHTML(logo)}" alt="Dreame"></div>` : ""}<div class="heading">${logo ? "" : `<div class="dreame-brand logo-failed" dir="ltr"><span class="dreame-brand-fallback">DREAME · WET &amp; DRY</span></div>`}<h2>${escapeHTML(title)}</h2><div class="activity">${this._roles.work ? `<span class="lnk" data-more="${escapeHTML(this._roles.work)}" role="button" tabindex="0">${escapeHTML(this._value("work"))}</span>` : escapeHTML(this._value("work"))}</div>${this._roles.vacuum ? `<button class="native-link" data-native>${this._t("native")}</button>` : ""}</div>${logo ? "" : badge}</header>
       ${logo ? `<div class="top"><div class="device-pic">${image}${progressLabel}</div><div class="summary">${this._metric("battery", "mdi:battery")}${this._metric("online", "mdi:wifi")}</div></div>` : `<div class="summary">${this._metric("battery", "mdi:battery")}${this._metric("online", "mdi:wifi")}</div>`}
       ${this._faultNotice()}
       ${this._maintenanceNotice()}
@@ -802,6 +809,11 @@ class DreameDeviceCard extends HTMLElement {
     }
   }
   _click(event) {
+    const more = event.target.closest("[data-more]");
+    if (more && !event.target.closest("button")) {
+      this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: more.dataset.more }, bubbles: true, composed: true }));
+      return;
+    }
     const target = event.target.closest("button");
     if (!target || target.disabled) return;
     if (target.dataset.tab) {
@@ -918,6 +930,11 @@ const DREAME_STYLES = `
   /* Optional fixed card height (config: height): the card keeps one size on every tab and the panel scrolls. */
   :host([fixed-height]) ha-card{height:var(--dreame-card-height);display:flex;flex-direction:column}:host([fixed-height]) ha-card>*{flex-shrink:0}:host([fixed-height]) .panel{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
   .setting-group{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:transparent;text-align:start;border:0;border-bottom:1px solid var(--divider-color);border-radius:0;padding:12px 2px;font-size:12px}
+  /* Rows and the Back button keep rounded corners, so the hover glow is round too, never a square. */
+  .setting-group{border-bottom:0;box-shadow:inset 0 -1px var(--divider-color);border-radius:10px;padding:10px 8px}
+  .subheading button{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none}
+  /* Room around the scrolling list, so a glow at its edge isn't cut off. */
+  .panel{padding-inline:6px;margin-inline:-6px;padding-bottom:6px}
   .setting-group strong{font-weight:500}.setting-group small{display:block;font-size:10px;margin-top:4px;color:var(--secondary-text-color)}.setting-group ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
   .setting-value{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;font-size:11px;padding:7px;text-align:start;overflow-wrap:anywhere}.setting-value ha-icon{--mdc-icon-size:16px;flex-shrink:0}
   .subheading{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px}.subheading button{padding:8px;border:0;background:transparent}.subheading ha-icon{--mdc-icon-size:20px}
@@ -954,6 +971,28 @@ const DREAME_STYLES = `
   ha-card .device-badge>.hero>img,ha-card .device-badge>.hero>svg:not(.progress-ring){position:absolute!important;inset:5px!important;width:calc(var(--dreame-badge-size) - 10px)!important;height:calc(var(--dreame-badge-size) - 10px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important}
   ha-card .device-badge>.hero>.progress-ring{inset:0!important;width:var(--dreame-badge-size)!important;height:var(--dreame-badge-size)!important}
   .tank{border:1px solid var(--divider-color);border-radius:12px;padding:8px 12px;margin-bottom:10px}.tank .row{justify-content:flex-start;padding:4px 0;border:0;gap:8px}.tank ha-icon{--mdc-icon-size:20px;color:var(--secondary-text-color)}.tank-status{font-size:13px;margin:6px 0}.tank small{display:block;font-size:10px}.tank[data-alert=true]{border-color:var(--error-color)}.tank[data-alert=true] ha-icon,.tank[data-alert=true] .tank-status{color:var(--error-color)}
+  /* Maintenance: tanks side by side, then one line per part, then alerts; every tile opens its sensor. */
+  .mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mlist{display:grid;gap:8px}
+  .mtile{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 10px;border:1px solid var(--divider-color);border-radius:12px;background:var(--secondary-background-color);margin:0}
+  .mtile[data-more]{cursor:pointer}.mtile ha-icon{flex:none;--mdc-icon-size:20px;color:var(--primary-color)}
+  .mtile .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.mtile .top{display:flex;justify-content:space-between;gap:8px;min-width:0;margin:0}
+  .mtile .k{min-width:0;font-size:11px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mtile .v{min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .part .top .k{font-size:13px;font-weight:600;color:var(--primary-text-color)}.part .top .v{font-size:12px;font-weight:500;color:var(--secondary-text-color)}
+  .part .bar{display:block;height:5px;border-radius:3px;background:var(--divider-color);margin:4px 0 2px;overflow:hidden}.part .bar i{display:block;height:100%;border-radius:3px;background:var(--success-color,var(--primary-color))}
+  .part small{display:block;font-size:10px;line-height:1.4;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .part .action{flex:none;min-height:30px;padding:4px 10px;font-size:11px;border-radius:999px}.part .action ha-icon{--mdc-icon-size:16px}
+  .mtile[data-alert=true]{border-color:var(--error-color)}.mtile[data-alert=true] ha-icon,.mtile[data-alert=true] .v{color:var(--error-color)}
+  .part[data-maintenance=required]{border-color:var(--warning-color,var(--error-color))}.part[data-maintenance=required] ha-icon,.part[data-maintenance=required] small{color:var(--warning-color,var(--error-color))}.part[data-maintenance=required] .bar i{background:var(--warning-color,var(--error-color))}
+  .alert[data-more]{cursor:pointer}
+  /* The status under the name, battery, connection and every reading open their sensor. */
+  .metric[data-more],.lnk{cursor:pointer}.lnk{border-radius:6px;padding:0 2px;transition:background .15s}.lnk:hover{background:color-mix(in srgb,var(--primary-color) 14%,transparent)}
+  /* On/off settings are switches like on the other cards, not check marks. */
+  input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:34px;height:20px;min-height:0;margin:0;border-radius:999px;background:var(--secondary-background-color);outline:1px solid var(--divider-color);cursor:pointer;transition:background .2s,outline-color .2s,box-shadow .2s}
+  input[type=checkbox]::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:14px;height:14px;border-radius:50%;background:var(--secondary-text-color);transition:inset-inline-start .2s,background .2s}
+  input[type=checkbox]:checked{background:var(--primary-color);outline-color:var(--primary-color)}
+  input[type=checkbox]:checked::after{inset-inline-start:17px;background:var(--text-primary-color,#fff)}
+  input[type=checkbox]:not(:disabled):hover{box-shadow:0 6px 18px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--primary-color) 45%,transparent)}
   .fault-notice{display:flex;align-items:center;gap:8px;width:100%;font-size:12px;text-align:start;border-color:var(--error-color);margin:10px 0;color:var(--error-color)}.fault-notice span{flex:1}.fault-notice small{display:block;font-size:10px}.fault-notice ha-icon{--mdc-icon-size:20px}.native-link{padding:0;border:0;background:transparent;min-height:28px;font-size:10px;color:var(--primary-color)}
   .consumable[data-maintenance=required]{border-color:var(--warning-color,var(--error-color))}.consumable[data-maintenance=required] .maintenance-status{color:var(--warning-color,var(--error-color));font-weight:600}.consumable[data-maintenance=required] progress{accent-color:var(--warning-color,var(--error-color))}
   .maintenance-notice{display:flex;gap:8px;align-items:center;width:100%;font-size:12px;text-align:start;margin:10px 0;border-color:var(--warning-color,var(--error-color));color:var(--warning-color,var(--error-color))}.maintenance-notice span{flex:1}.maintenance-notice ha-icon{--mdc-icon-size:20px}
@@ -1077,6 +1116,9 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
   const TAG = 'dreame-device-card';
   // Hover: anything you can tap gets a soft shadow and a ring in the card's own accent; tabs too.
   const CSS = `
+    /* The logo in the header opens the device's page in Settings. */
+    :is(.head, header) .badge { cursor: pointer; transition: box-shadow .2s ease; }
+    :is(.head, header) .badge:hover { box-shadow: var(--card-glow); }
     /* An icon keeps its place while it loads, so the text beside it never gets narrower afterwards. */
     ha-icon:not([hidden]) { min-width: var(--mdc-icon-size, 24px); min-height: var(--mdc-icon-size, 24px); }
     :host { --card-glow: 0 6px 18px rgba(0,0,0,.35), 0 0 0 1px color-mix(in srgb, var(--primary-color) 45%, transparent); }
@@ -1099,26 +1141,89 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
     const own = [...el.classList].filter((c) => !STATE.test(c)).sort().join('.');
     const box = el.parentElement?.closest('[class]');
     const where = box ? [...box.classList].filter((c) => !STATE.test(c)).sort().join('.') : '';
-    return `${el.localName}.${own}<${box?.localName ?? ''}.${where}`;
+    // Labels share a size within one section (tab) of a card, not across sections.
+    return `${el.closest('[data-section]')?.dataset.section ?? ''}|${el.localName}.${own}<${box?.localName ?? ''}.${where}`;
   };
-  const fit = (root, sizes) => {
+  // Whether an element is a label that can be cut with "…" is looked up once per element.
+  const LABEL = new WeakMap();
+  const isLabel = (el) => {
+    let v = LABEL.get(el);
+    if (v === undefined) { v = getComputedStyle(el).textOverflow === 'ellipsis'; LABEL.set(el, v); }
+    return v;
+  };
+  // s: { sizes, bases, outliers } per card. Only groups that are new or have a label cut are measured again,
+  // so a redraw that changes a few values costs one layout, not a few per group.
+  const fit = (root, s) => {
     const groups = new Map();
     for (const el of root.querySelectorAll('*')) {
       if (el.style.fontSize && el.dataset.fit === undefined) continue;
-      if (!el.clientWidth || getComputedStyle(el).textOverflow !== 'ellipsis') continue;
+      if (!el.clientWidth || !isLabel(el)) continue;
       const key = kind(el);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(el);
     }
+    // 1) Writes only: a new label in a group that already has its size takes it straight away.
     for (const [key, els] of groups) {
+      const size = s.sizes.get(key), base = s.bases.get(key);
+      if (size === undefined || base === undefined) continue;
+      for (const el of els) if (el.dataset.fit === undefined) { el.style.fontSize = size < base ? `${size}px` : ''; el.dataset.fit = ''; }
+    }
+    // 2) Reads only: which groups are new, or have a label that is cut now (other than one too long at any size).
+    const todo = [...groups].filter(([key, els]) => !s.sizes.has(key)
+      || els.some((el) => el.scrollWidth > el.clientWidth && !s.outliers.get(key)?.has(el.textContent)));
+    // 3) Only those are fitted again.
+    for (const [key, els] of todo) {
       els.forEach((el) => { el.style.fontSize = ''; });
       const base = parseFloat(getComputedStyle(els[0]).fontSize);
-      let size = Math.min(sizes.get(key) ?? base, base);
+      let size = Math.min(s.sizes.get(key) ?? base, base);
       const set = () => els.forEach((el) => { el.style.fontSize = size < base ? `${size}px` : ''; el.dataset.fit = ''; });
-      set();
-      while (els.some((el) => el.scrollWidth > el.clientWidth) && size > base * 0.75) { size -= 0.5; set(); }
-      sizes.set(key, size);
+      // A label too long to fit even at the smallest size is cut with "…" instead, and doesn't make the others smaller.
+      const keep = size;
+      size = base * 0.75; set();
+      const fitting = els.filter((el) => el.scrollWidth <= el.clientWidth);
+      s.outliers.set(key, new Set(els.filter((el) => !fitting.includes(el)).map((el) => el.textContent)));
+      size = keep; set();
+      while (fitting.some((el) => el.scrollWidth > el.clientWidth) && size > base * 0.75) { size -= 0.5; set(); }
+      s.sizes.set(key, size); s.bases.set(key, base);
     }
+  };
+  // A link to this card (…?card=<tag>, and &entity=<id> when the page has more than one) scrolls to it and
+  // makes it glow once; the dashboard's pop-ups use it to jump to a device's own page.
+  const focus = (card) => {
+    const q = new URLSearchParams(location.search);
+    if (q.get('card') !== TAG) return;
+    const want = q.get('entity');
+    if (want && card._config?.entity !== want) return;
+    setTimeout(() => {
+      if (!card.isConnected) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const ring = 'color-mix(in srgb, var(--primary-color) 70%, transparent)';
+      card.animate([{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: `0 0 0 3px ${ring}`, offset: 0.25 }, { boxShadow: `0 0 0 3px ${ring}`, offset: 0.7 }, { boxShadow: '0 0 0 0 transparent' }], { duration: 2200, easing: 'ease-out' });
+      q.delete('card'); q.delete('entity');
+      history.replaceState(history.state, '', `${location.pathname}${q.toString() ? `?${q}` : ''}${location.hash}`);
+    }, 450);
+  };
+  // Tapping the logo in the header opens the device's page in Settings (its integration, entities and logs).
+  const deviceOf = (card) => {
+    const direct = card._dev?.id ?? card._device?.id;
+    if (direct) return direct;
+    const entities = (card._hass ?? card.hass)?.entities ?? {};
+    const ids = [];
+    const take = (v) => { if (typeof v === 'string' && /^[a-z_]+\.[a-z0-9_]+$/.test(v) && !ids.includes(v)) ids.push(v); };
+    for (const src of [card._entity, card._config?.entity, card._config, card._c, card._roles, card._map, card._entities]) {
+      if (src && typeof src === 'object') Object.values(src).forEach(take); else take(src);
+    }
+    return ids.map((id) => entities[id]?.device_id).find(Boolean);
+  };
+  const openDevice = (card, ev) => {
+    const badge = ev.composedPath().find((el) => el instanceof Element && el.classList.contains('badge') && el.closest('.head, header'));
+    // A card can name its own page (the Raspberry Pi card opens the hardware page); otherwise the device's page.
+    const id = badge && !card._logoPath && deviceOf(card);
+    const path = badge && (card._logoPath ?? (id ? `/config/devices/device/${id}` : undefined));
+    if (!path) return;
+    ev.stopPropagation();
+    history.pushState(null, '', path);
+    window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
   };
   const setup = (card) => {
     const root = card.shadowRoot;
@@ -1126,15 +1231,22 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
     card.__shared = true;
     const s = style();
     if (s && !root.adoptedStyleSheets.includes(s)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, s];
-    // New text is fitted before the browser draws it, so a label never shows big and then shrinks;
-    // a new card width starts the sizes over, a moment after the resize.
-    const sizes = new Map();
-    let timer;
-    const later = () => { clearTimeout(timer); timer = setTimeout(() => { sizes.clear(); fit(root, sizes); }, 100); };
-    card.__sharedObs = [new MutationObserver(() => { fit(root, sizes); requestAnimationFrame(() => fit(root, sizes)); }), new ResizeObserver(later)];
+    // New text is fitted before the browser draws it, so a label never shows big and then shrinks.
+    // A new card width (the dashboard laying itself out while it loads, a turned phone) starts the sizes over
+    // straight away, also before the browser draws, and so does the font finishing loading.
+    const sizes = { sizes: new Map(), bases: new Map(), outliers: new Map() };
+    const later = () => { sizes.sizes.clear(); sizes.bases.clear(); sizes.outliers.clear(); fit(root, sizes); };
+    // The second look, a frame later, catches an icon or font that finished loading; it only measures what changed.
+    let next = 0;
+    card.__sharedObs = [new MutationObserver(() => { fit(root, sizes); cancelAnimationFrame(next); next = requestAnimationFrame(() => fit(root, sizes)); }), new ResizeObserver(later)];
     card.__sharedObs[0].observe(root, { childList: true, subtree: true, characterData: true });
     card.__sharedObs[1].observe(card);
     later();
+    document.fonts?.ready?.then(() => { if (card.isConnected) later(); });
+    card.__focus = () => focus(card);
+    window.addEventListener('location-changed', card.__focus);
+    focus(card);
+    if (!root.__deviceLink) { root.__deviceLink = true; root.addEventListener('click', (ev) => openDevice(card, ev)); }
     return true;
   };
   const patch = (C) => {
@@ -1149,6 +1261,7 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
     };
     C.prototype.disconnectedCallback = function (...args) {
       this.__sharedObs?.forEach((o) => o.disconnect());
+      if (this.__focus) window.removeEventListener('location-changed', this.__focus);
       this.__shared = false;
       return disconnected?.apply(this, args);
     };
