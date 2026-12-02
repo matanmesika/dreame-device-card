@@ -448,7 +448,7 @@ test('iPhone viewport uses normal HA page scrolling without clipping settings', 
   assert.match(output, /@media\(max-width:600px\)\{\.panel\{max-height:none;overflow:visible;overscroll-behavior:auto\}\}/);
   assert.match(output, /role="tablist"/);
   assert.match(output, /Mopping Mode/);
-  assert.match(output, /Washing and Drying Settings/);
+  assert.match(output, /Wash & Dry/);
   assert.match(output, /Device Settings/);
   assert.match(output, /Maintenance/);
   assert.match(output, /data-dark-mode="false"/);
