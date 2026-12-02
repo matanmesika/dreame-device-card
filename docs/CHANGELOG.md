@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.8 — 2026-12-02
+
+- Hover glow on everything you can tap (buttons, tabs, tiles) and labels that shrink to fit instead of being cut. See docs/releases/v1.2.8.md.
+
 ## v1.2.7 — 2026-11-30
 
 - The Dreame logo ships inside the card and shows by default (`logo: none` shows the name as text), and a new, sharper H15 Pro Heat picture with a versioned address. See docs/releases/v1.2.7.md.
