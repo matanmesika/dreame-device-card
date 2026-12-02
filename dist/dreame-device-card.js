@@ -136,7 +136,7 @@ const TEXT = {
 // Names below are copied from the Dreamehome w2449e plugin string tables (en/he)
 // so the card reads exactly like the app.
 Object.assign(TEXT.en, {
-  tab_mop: "Mopping Mode", tab_washdry: "Washing and Drying Settings", tab_devset: "Device Settings",
+  tab_mop: "Mopping Mode", tab_washdry: "Wash & Dry", tab_devset: "Device Settings",
   custom: "Custom Mode", customize: "Customize Settings", mode: "Customize Settings", suction: "Suction Setting", water: "Water Level",
   hot_water: "Hot Water Temperature", temperature: "Set Hot Water Mode",
   auto_dry: "Auto Roller Brush Drying", smart_dry: "Smart Drying", wash_dry_mode: "Set Wash & Dry Mode",
@@ -151,7 +151,7 @@ Object.assign(TEXT.en, {
   arm_smart: "Smart Mode", arm_hot: "Hot Water Mode", arm_suction: "Suction Mode", arm_custom: "Custom Mode",
 });
 Object.assign(TEXT.he, {
-  tab_mop: "מצב ניגוב", tab_washdry: "הגדרות שטיפה וייבוש", tab_devset: "הגדרות המכשיר",
+  tab_mop: "מצב ניגוב", tab_washdry: "שטיפה וייבוש", tab_devset: "הגדרות המכשיר",
   custom: "מצב התאמה אישית", customize: "הגדרות מותאמות אישית", mode: "הגדרות מותאמות אישית", suction: "עוצמת שאיבה", water: "רמת המים",
   hot_water: "טמפרטורת המים החמים", temperature: "הגדרת מצב מים חמים",
   auto_dry: "ייבוש עצמי אוטומטי של המברשת", smart_dry: "ייבוש חכם", wash_dry_mode: "מצב שטיפה עצמית וייבוש",
@@ -551,13 +551,17 @@ class DreameDeviceCard extends HTMLElement {
     if (role === "charging") return this._t(state.state === "on" ? "yes" : "no");
     if (this._roleMap?.[role]?.[0] === "select") return this._opt(role, state.state);
     if (role === "firmware") return `${state.attributes.installed_version || ""}${state.state === "on" ? ` · ${this._t("update_available")} ${state.attributes.latest_version || ""}` : ""}`;
+    // A time is shown short ("Dec 2, 11:04") so it fits on one line.
+    if (state.attributes.device_class === "timestamp" && !Number.isNaN(Date.parse(state.state))) {
+      try { return new Date(state.state).toLocaleString(this._hass.locale?.language || this._hass.language || undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (_) { /* fall through */ }
+    }
     if (this._hass.formatEntityState) return this._hass.formatEntityState(state);
     return `${state.state}${state.attributes.unit_of_measurement ? ` ${state.attributes.unit_of_measurement}` : ""}`;
   }
   _metric(role, icon) {
     if (!this._roles[role]) return "";
     const connection = role === "online" ? ` data-connection="${this._state(role)?.state === "on" ? "online" : this._state(role)?.state === "off" ? "offline" : "unknown"}"` : "";
-    return `<div class="metric metric-${role}"${connection}><ha-icon icon="${icon}"></ha-icon><span>${escapeHTML(this._t(role))}</span><strong>${escapeHTML(this._value(role))}</strong></div>`;
+    return `<div class="metric metric-${role}"${connection} title="${escapeHTML(this._t(role))}: ${escapeHTML(this._value(role))}"><ha-icon icon="${icon}"></ha-icon><span>${escapeHTML(this._t(role))}</span><strong>${escapeHTML(this._value(role))}</strong></div>`;
   }
   _button(role, icon) {
     if (!this._roles[role]) return "";
@@ -899,7 +903,12 @@ const DREAME_STYLES = `
   .summary{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0 14px}.summary .metric{display:flex;gap:6px;padding:0;background:transparent;border-radius:0}.summary .metric span{font-size:11px}.summary .metric strong{font-size:12px;font-weight:500}.summary ha-icon{--mdc-icon-size:16px}
   nav{border-radius:10px;padding:3px;gap:2px}nav button{font-size:11px;border-radius:8px;padding:8px 4px;min-height:40px}nav button[aria-selected=true]{box-shadow:none}
   .panel{padding-top:12px}.actions{gap:6px;margin-bottom:6px}.action{flex-basis:105px;font-size:11px;min-height:44px;padding:8px;border-radius:10px}.row{padding:8px 0;gap:10px;font-size:12px}.input{flex-basis:54%}select,input[type=time]{padding:7px;font-size:12px;border-radius:8px}.levels{font-size:10px}
-  details{margin-top:6px}summary{font-size:12px}h3{font-size:14px;margin:16px 0 8px}.metrics{margin-top:0;gap:8px}.metrics .metric{padding:10px;border-radius:12px}.metrics .metric strong{font-size:13px}
+  details{margin-top:6px}summary{font-size:12px}h3{font-size:14px;margin:16px 0 8px}.metrics{margin-top:0;gap:8px}.metrics .metric{padding:8px 10px;border-radius:12px}.metrics .metric strong{font-size:13px}
+  /* Pop-up tiles: same proportions as the rest of the card; one line each, the text shrinks a little before it is cut. */
+  .metrics .metric{grid-template-columns:18px minmax(0,1fr);gap:2px 8px}.metrics .metric ha-icon{--mdc-icon-size:18px}
+  .metrics .metric span,.metrics .metric strong{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+  /* Tabs: one line each; a long name shrinks a little instead of wrapping or being cut. */
+  nav button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .consumable{padding:4px 10px 10px;border-radius:12px;margin-bottom:10px}.notice,.confirmation,.alert{font-size:12px;padding:10px}.muted,small{font-size:11px}footer{margin-top:10px;font-size:9px}
   @media(max-width:380px){ha-card{padding:12px}.row{gap:8px}.input{flex-basis:54%}.hero{height:72px;flex-basis:54px}.metric strong{font-size:12px}}
   .panel{max-height:340px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overflow-anchor:none}
@@ -1068,6 +1077,8 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
   const TAG = 'dreame-device-card';
   // Hover: anything you can tap gets a soft shadow and a ring in the card's own accent; tabs too.
   const CSS = `
+    /* An icon keeps its place while it loads, so the text beside it never gets narrower afterwards. */
+    ha-icon:not([hidden]) { min-width: var(--mdc-icon-size, 24px); min-height: var(--mdc-icon-size, 24px); }
     :host { --card-glow: 0 6px 18px rgba(0,0,0,.35), 0 0 0 1px color-mix(in srgb, var(--primary-color) 45%, transparent); }
     :where(button, [role="button"], [role="tab"], select, a[href]) { transition: box-shadow .2s ease, background-color .2s ease, border-color .2s ease; }
     :where(button, [role="button"], [role="tab"], select, a[href]):not(:disabled):not([disabled]):hover { box-shadow: var(--card-glow); }
@@ -1120,7 +1131,7 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
     const sizes = new Map();
     let timer;
     const later = () => { clearTimeout(timer); timer = setTimeout(() => { sizes.clear(); fit(root, sizes); }, 100); };
-    card.__sharedObs = [new MutationObserver(() => fit(root, sizes)), new ResizeObserver(later)];
+    card.__sharedObs = [new MutationObserver(() => { fit(root, sizes); requestAnimationFrame(() => fit(root, sizes)); }), new ResizeObserver(later)];
     card.__sharedObs[0].observe(root, { childList: true, subtree: true, characterData: true });
     card.__sharedObs[1].observe(card);
     later();
