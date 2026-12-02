@@ -429,7 +429,8 @@ class DreameDeviceCard extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
-    if (this.style) this.style.colorScheme = hass?.themes?.darkMode ? "dark" : "light"; // lists open in HA's dark/light mode
+    const scheme = hass?.themes?.darkMode ? "dark" : "light"; // lists open in HA's dark/light mode
+    if (this.style && this.style.colorScheme !== scheme) this.style.colorScheme = scheme;
     this._watchRegistry();
     if (this._config && !this._resolved && !this._resolving) this._discover();
     if (!first && this._resolved && !this._relevantChanged(hass)) return;
@@ -1035,7 +1036,8 @@ class DreameDeviceCardEditor extends HTMLElement {
   setConfig(config) { this._config = validateConfig(config); this._render(); }
   set hass(hass) {
     this._hass = hass;
-    if (this.style) this.style.colorScheme = hass?.themes?.darkMode ? "dark" : "light"; // lists open in HA's dark/light mode
+    const scheme = hass?.themes?.darkMode ? "dark" : "light"; // lists open in HA's dark/light mode
+    if (this.style && this.style.colorScheme !== scheme) this.style.colorScheme = scheme;
     if (hass.callWS && !this._loadingRegistry && !this._devices) {
       this._loadingRegistry = true;
       quickRegistry(hass, DREAME_DOMAIN)
@@ -1168,7 +1170,7 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
     const groups = new Map();
     for (const el of root.querySelectorAll('*')) {
       if (el.style.fontSize && el.dataset.fit === undefined) continue;
-      if (!el.clientWidth || !isLabel(el)) continue;
+      if (!isLabel(el) || !el.clientWidth) continue; // the cached style check first: only labels are measured
       const key = kind(el);
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(el);
