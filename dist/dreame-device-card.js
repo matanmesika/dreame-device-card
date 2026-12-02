@@ -1102,9 +1102,10 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
     card.__shared = true;
     const s = style();
     if (s && !root.adoptedStyleSheets.includes(s)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, s];
+    // New text is fitted before the browser draws it, so a label never shows big and then shrinks; a resize is fitted a moment later.
     let timer;
-    const later = () => { clearTimeout(timer); timer = setTimeout(() => fit(root), 250); };
-    card.__sharedObs = [new MutationObserver(later), new ResizeObserver(later)];
+    const later = () => { clearTimeout(timer); timer = setTimeout(() => fit(root), 100); };
+    card.__sharedObs = [new MutationObserver(() => fit(root)), new ResizeObserver(later)];
     card.__sharedObs[0].observe(root, { childList: true, subtree: true, characterData: true });
     card.__sharedObs[1].observe(card);
     later();
