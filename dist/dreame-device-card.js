@@ -1080,20 +1080,33 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
     }
     return sheet;
   };
-  // Labels that would be cut with "…" shrink step by step instead, down to 75% of their size.
-  const fit = (root) => {
+  // Labels that would be cut with "…" shrink instead (down to 75%). Labels of the same kind in the same place
+  // (every title in a tile, every value in a wide row, every tab name) share one size, so they never differ,
+  // and that size only goes down while the card keeps its width, so changing values don't make it jump.
+  const STATE = /^(off|on|link|active|armed|running|ok|warn|danger|more|end|hidden)$/;
+  const kind = (el) => {
+    const own = [...el.classList].filter((c) => !STATE.test(c)).sort().join('.');
+    const box = el.parentElement?.closest('[class]');
+    const where = box ? [...box.classList].filter((c) => !STATE.test(c)).sort().join('.') : '';
+    return `${el.localName}.${own}<${box?.localName ?? ''}.${where}`;
+  };
+  const fit = (root, sizes) => {
+    const groups = new Map();
     for (const el of root.querySelectorAll('*')) {
       if (el.style.fontSize && el.dataset.fit === undefined) continue;
-      const cs = getComputedStyle(el);
-      if (cs.textOverflow !== 'ellipsis' || !el.clientWidth) continue;
-      el.style.fontSize = '';
-      let size = parseFloat(getComputedStyle(el).fontSize);
-      const min = size * 0.75;
-      while (el.scrollWidth > el.clientWidth && size > min) {
-        size -= 0.5;
-        el.style.fontSize = `${size}px`;
-        el.dataset.fit = '';
-      }
+      if (!el.clientWidth || getComputedStyle(el).textOverflow !== 'ellipsis') continue;
+      const key = kind(el);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(el);
+    }
+    for (const [key, els] of groups) {
+      els.forEach((el) => { el.style.fontSize = ''; });
+      const base = parseFloat(getComputedStyle(els[0]).fontSize);
+      let size = Math.min(sizes.get(key) ?? base, base);
+      const set = () => els.forEach((el) => { el.style.fontSize = size < base ? `${size}px` : ''; el.dataset.fit = ''; });
+      set();
+      while (els.some((el) => el.scrollWidth > el.clientWidth) && size > base * 0.75) { size -= 0.5; set(); }
+      sizes.set(key, size);
     }
   };
   const setup = (card) => {
@@ -1102,10 +1115,12 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
     card.__shared = true;
     const s = style();
     if (s && !root.adoptedStyleSheets.includes(s)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, s];
-    // New text is fitted before the browser draws it, so a label never shows big and then shrinks; a resize is fitted a moment later.
+    // New text is fitted before the browser draws it, so a label never shows big and then shrinks;
+    // a new card width starts the sizes over, a moment after the resize.
+    const sizes = new Map();
     let timer;
-    const later = () => { clearTimeout(timer); timer = setTimeout(() => fit(root), 100); };
-    card.__sharedObs = [new MutationObserver(() => fit(root)), new ResizeObserver(later)];
+    const later = () => { clearTimeout(timer); timer = setTimeout(() => { sizes.clear(); fit(root, sizes); }, 100); };
+    card.__sharedObs = [new MutationObserver(() => fit(root, sizes)), new ResizeObserver(later)];
     card.__sharedObs[0].observe(root, { childList: true, subtree: true, characterData: true });
     card.__sharedObs[1].observe(card);
     later();
