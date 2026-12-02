@@ -1063,3 +1063,78 @@ window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.customCards.push({
   type: "dreame-device-card", name: "Dreame device", description: "Operation, device status and maintenance. Work-in-progress H15 mapping.",
 });
+/* ---- Shared look (hover glow, labels that fit) ---- */
+(() => {
+  const TAG = 'dreame-device-card';
+  // Hover: anything you can tap gets a soft shadow and a ring in the card's own accent; tabs too.
+  const CSS = `
+    :host { --card-glow: 0 6px 18px rgba(0,0,0,.35), 0 0 0 1px color-mix(in srgb, var(--primary-color) 45%, transparent); }
+    :where(button, [role="button"], [role="tab"], select, a[href]) { transition: box-shadow .2s ease, background-color .2s ease, border-color .2s ease; }
+    :where(button, [role="button"], [role="tab"], select, a[href]):not(:disabled):not([disabled]):hover { box-shadow: var(--card-glow); }
+  `;
+  let sheet;
+  const style = () => {
+    if (!sheet && typeof CSSStyleSheet === 'function' && 'replaceSync' in CSSStyleSheet.prototype) {
+      sheet = new CSSStyleSheet();
+      sheet.replaceSync(CSS);
+    }
+    return sheet;
+  };
+  // Labels that would be cut with "…" shrink step by step instead, down to 75% of their size.
+  const fit = (root) => {
+    for (const el of root.querySelectorAll('*')) {
+      if (el.style.fontSize && el.dataset.fit === undefined) continue;
+      const cs = getComputedStyle(el);
+      if (cs.textOverflow !== 'ellipsis' || !el.clientWidth) continue;
+      el.style.fontSize = '';
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      const min = size * 0.75;
+      while (el.scrollWidth > el.clientWidth && size > min) {
+        size -= 0.5;
+        el.style.fontSize = `${size}px`;
+        el.dataset.fit = '';
+      }
+    }
+  };
+  const setup = (card) => {
+    const root = card.shadowRoot;
+    if (!root || card.__shared) return !!card.__shared;
+    card.__shared = true;
+    const s = style();
+    if (s && !root.adoptedStyleSheets.includes(s)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, s];
+    let timer;
+    const later = () => { clearTimeout(timer); timer = setTimeout(() => fit(root), 250); };
+    card.__sharedObs = [new MutationObserver(later), new ResizeObserver(later)];
+    card.__sharedObs[0].observe(root, { childList: true, subtree: true, characterData: true });
+    card.__sharedObs[1].observe(card);
+    later();
+    return true;
+  };
+  const patch = (C) => {
+    if (!C || C.prototype.__sharedLook) return;
+    C.prototype.__sharedLook = true;
+    const connected = C.prototype.connectedCallback;
+    const disconnected = C.prototype.disconnectedCallback;
+    C.prototype.connectedCallback = function (...args) {
+      const result = connected?.apply(this, args);
+      if (!setup(this)) requestAnimationFrame(() => setup(this));
+      return result;
+    };
+    C.prototype.disconnectedCallback = function (...args) {
+      this.__sharedObs?.forEach((o) => o.disconnect());
+      this.__shared = false;
+      return disconnected?.apply(this, args);
+    };
+    // A card whose shadow root is made after it's attached (on the first hass) is picked up here.
+    const hassDesc = Object.getOwnPropertyDescriptor(C.prototype, 'hass');
+    if (hassDesc?.set) {
+      Object.defineProperty(C.prototype, 'hass', {
+        ...hassDesc,
+        set(value) { hassDesc.set.call(this, value); if (!this.__shared && this.isConnected) setup(this); },
+      });
+    }
+  };
+  if (customElements.get(TAG)) patch(customElements.get(TAG));
+  else customElements.whenDefined(TAG).then(() => patch(customElements.get(TAG)));
+})();
+/* ---- end shared look ---- */
