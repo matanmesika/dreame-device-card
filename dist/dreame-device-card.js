@@ -1,5 +1,19 @@
 /* Work-in-progress presentation only. No cloud requests or raw property writes. */
 const DREAME_DOMAIN = "dreame_wet_dry_vacuum";
+// The devices come from what Home Assistant already gave the page; only this integration's entity entries are read
+// (for their unique ids), not the whole registry of every entity in the house (over a megabyte on a big system).
+// Older Home Assistant, or before the page has the lists: the full lists, as before.
+const quickRegistry = async (hass, domain) => {
+  const devices = Object.values(hass.devices || {});
+  const ids = Object.values(hass.entities || {}).filter((e) => e.platform === domain).map((e) => e.entity_id);
+  if (devices.length && ids.length) {
+    try {
+      const got = await hass.callWS({ type: "config/entity_registry/get_entries", entity_ids: ids });
+      return [devices, Object.values(got || {}).filter(Boolean)];
+    } catch (_) { /* the full lists below */ }
+  }
+  return Promise.all([hass.callWS({ type: "config/device_registry/list" }), hass.callWS({ type: "config/entity_registry/list" })]);
+};
 // Dreame logos ship inside the card (no image is loaded from the internet or the user's files).
 // Square logo tile for the header (default; logo: none shows the brand name as text instead, logo: <url> overrides).
 const DREAME_BADGE_LOGO = "data:image/webp;base64,UklGRl4NAABXRUJQVlA4TFINAAAvv8AvAFVYw7Y9jdzqk2zPzEI3uGEoMzO3gTIzt2FmzsymjMGFCXNy+JS5PYEyt2EqM9NudrMxyLoq23Lm0N+VPlOQJEmRJJmZ5zIzw8D+/4G7d0VLsm3TtpX9qP6VubatZ/zb9mr9d+C2bSTJO5174fRIO1/g+L+vJv9p8p8m/2mSBh8eXKgkJGVDq1gYErkc2PARg0oSlcjFEI9OEuUjlsCqjrcvcazjIlGJ0oVuDmJCcKB0YS6VA83x3yEGqX2F/1F5F8QdLO9F5U7za47NvspTHnnNd49pkzgQZW3LgHrjpRJVqkmNAtV4YJ7yl2qtaOucNGKNLp5is1CNucgjr0BaaDZmk3oHHD40otT3Z5iDe/GKa5QPBrmXn/APzbQZevvigsFD1D4Dfoqlup8W0gcKAkGNeoebj+mYrRqJYFBrRK3n4SH8Hd+Bo4BDH8j/89W/k5WcXIE2nZW7dtWh2lM7a6d26dSOyAWaoOdQDw5JR3GBuzBHrdVK5WmrdmobxLaWCGP7pud2tz6BCDTaXHW4Ai3RGu3RTu3TLojYTkId1NFa40FweJDigKMed6QDMjo/74nDgdzLBzhDLap5uuEVx+HAQ3T7Cf1bl5TY3nafQihUf8YBaq72aZO2aS/VTonWOkm6qpl64hVwuCio+yz+e9L6OoGAABojSg7WvfoComklcT8QGlAgQKAkSWAgN2sHIra0B/wdpwcGEqNkDOQwuMB12icgMyR3y4ZsPPqwgW/iAEFIYLt42yaO3fARdm/jrmZuEExlTKLMo2aBGEEEoUSH6ElwOCigcIH3yUwmKjVF0UooHRpIKoi36HuIwwi7MCPmmEknlbArpZUhKwmxCVQLDhcRanHu0MOcoslM8WQSdqWLU5q0piDSaSK2G/VgIDRlSc7UOnC4kPI+jhFNJkWBGZQ6YLBzgQz/VLPQlA5Js9yxRVmq8tAUJ5WiZBKRLktyclapIDzgzJQMxMjJGaAB6ZU+UX11o05VWUjSSWgG52dxuIjQgGmhAzJyyvQL9mp9Wt/oPhmQXjlRFFZIDqnnjMNGlG4DB6S1LsLQ9Eqf9FFfaY3YT3iLHpc8IdjA9TpdIJr0QJppqsRglfEujhSEHOkhKdPdYvKhRZLDV7G/SMikD5jSZCfKYrUOhOZQDVTv1lsiENSIA3Wt7tQOcHgoqJiOjCDpmZlf1IDfUQ+t6/AtHtdZEYfpmZNG+HAgAULXrDS4nahDAxDrUQu9HZeJBkJnajhc+AhTS93GOGBOqGfTgN+AEdVDyxvIAwPWyDQaIyoVSHd9IR8MPqTAkINORqCOtkAcDNoGblK3wJgR1konu0VZgnJBSAalQbXYiWgwahcYOLCgYjoVFSQz8yPxsU5Xh4wZmJOyQeLPJdCqSZCtMBTXP1EaCMnoiJwl48RZmz0f1TYY3lc3ImSFiigVSCvlweFDxjs4QhAjSJIW6JC8LBHdN+ofGitUIPyDXCSUB0JtBMXNmYVSZJD0VE69PDTCg5ADxfFqjh9ipjK1sHxi8BBmauhAjJk/Mp/LqGggsI1vHmPQYX4nwanzumLSUBSfmGkXHJUoMZp0TsLV6hQSqjPwI3xw6Chv43DBJF3UWhlRwZw928BRq2zKZCidYrSnMgPtVbmKskSC0RQz1RXKNIiTajUiMjSVBxv5MY2K1jD9BA4HMu6YrdqsjW6L2yLc7DZrkx7WyaKhSm/VEo9EoQfoKK3Qh1qPLQhrPT5GI4vOED74FdqkN6MnQEYM5bFepwWCzbIcInwJhwcGcjEm6eDApETST59jocoDSgnaAHZDlReoWWUtyiKVBwLbzbXdNrrNbrO2CLcgQb3B/cqCGi/sshztAd9P5waiuigbiMOGBJoj2xXBS3ZyBdTluFRX5OLZ34gsgI6dV8XhIEq3RQ5QC5ypG+aSXJZAl0dfyDFCH7tohvKBqDn9xQ4uMnq/fAwcqpQgVs7TrxDZPsLbOkIQvBof0gOVKUNWiqa3DhfEDJ7SPnEV03xBmk1WURZKPLJvrtku6+TSc3LpcdkRCueCecJxMOjCqcouRXGgP8NpoYGcjtdJDpISIklIJTBoiFhJTVeDfHiQAAcJDQRhIiI5ZHtb4ZToicOzT57+vvHZ907hDrp/x0nH4fbgOOBYg+MBgrTIkxKrhChHBILd9Sm+0zUxYkWBIEXBfbM6HKOSGUizQ/LaImoVSCqISAompITMfRHJsfCTysjg+FJniQbm9HkdMhQNJCQSM1a0Blk2UT9CdBEpZiARJTR4tN5DGM/w60d/3vfj3ehf99978R0TcqrDV6iHD6w9R99Hh1EGjPRqP4nDQYS33OGBURdoI3CdugNihE56QB01Xxw48ig5IM3OsjuRnARIgjFCzh7ayb8ZF3qzHUxEkHPzHmSADLVonVwndVTSVaWiMUOSUg/91dVCJAcpkPS0WV3TsXUe3Vmd0/noOl3SMudmk0L2ffPx/cO/lnz6dOjdnYG3d8b9eLj83acbnv2w8/zDgczjl/P3u89/WPHlw2s+fVb+4M8UaEereTliRo0WMOpCbQXiWnQVSSZGSixLu4E4OqUjTmQFjDWl6dw6tk6uc+sUoS5JWp7NV8FMUyaQ9FbZojhA7+qvljFDdPrON5BCM3Rb28la96z7l3tNC13XBhtROiPiI0hDUX5Dt6EHzEGqyTo871ZpVVvl1KpNqefa29kJDh+h/ZYnv1Z8ezb6z+UhN/cG/r497OftKd8eT/3y3ryPnyz58NG8jx9N+/x28o+nw29v9f718OgXX5gwOUiNtB+IwYaU7eDwoJZR85gi6qUfhD5iaR0I1RV4U6vcKrZKqxXS8/oKHD50waS2Ga1eDLvgQshGAzg+su4PwJgypjIepH8EZ/MmnD7HttLNkJFjZjN55IIhhpPoDSf/I40CRvq3/lnz4os7vz8Zendz2M3NQfe3Bt/fHHh3Z8DtvYG3dwfe3Bl0c3vI7xtDfl8be3fpks9vi/rXgGEd7FkS0234NcEF2gZsAEcjbg/V2djiOJQoSgMjfaQ8EKJRiv2jgklNPo6i7j7X8KFjiuiAeVVi3pRRGRc2dNIIjq04V6CEpE9+E4cDCb+j2xgH5BStkdqDVREj9NkbT7+/++N7vX88GnZza/TtrWG3N4bfXh96f10Pvbs5+PeNAT9v3f3rQfW7zy84/4JMg22sfgeDgzBHKEQjfOCPGI8XgC48II5WyfYHkyX9I5Lhilmp/xtIT6V2wkE9bGhdj+/xFvpasVmgsnQPfoEIUcas+GBw4EP0uiVoFoiZsvVIxBeDnJPcajHUYTeishEJ1+bg5CL34O8jn395ztsPb/z0fPj3J7lfD8fdPJz488Gkn0/u+fKi5sPHrz//pv78+wSKjSY5qr3oOGzI2Q1kQB8MHnxoxNH4g7KRsFiCIXLRgEZEY2mEA10o6YGxcp2Wa2XmZ1EWCavVDx0EsUIBORefQ6ysJMDAWZVCI9cGw1foL0gqtLrNJnHYkJycPWQgXTVJD2ueFgkXkxAu1lIsxgcK3dAO9DrrKgC4w89f8578/MGLb5599cXLL79d9+zn7x/8LXz8gCuIBEJtivnkwUcMyKC1D2RAHHMJTqTrRtK6uz9pURZmMelQMMs0H0+isO8mFzhdVmgsGTJjjlJaG6FJrCSU42SsR/BpJCvIWXUEoZT+EvZzJFaMPBQbHB6iRQ+CJMKzNqVDspJJkkUouzng+BUVocsSoBe+ACebmHxwoHeFDA9jL5EQOpPeIh8uwuvG4JEA9IEYMFbikVykf5SWqIdoMMXRJ+pfKPC7YxqspCeVyNyHSII0fbT1igNl301TkxpT5lYlH6Gu6gIdTHfQrMAcmbXicOAjsm7vATPmWIHARIWIE8QRbts3dHDopKYFPcxC7cWvUCv8Gd2RipniyUaYCtaNR8ocKxdiK0JgmDFqNlZazuRN8kjbWFM0MLJg6Kij9TwK/O6YChAMbBrOyASCllEXXakl+kqSDW1gPe4fOhCYWeII4cMFfo4eAkFgbtQ3CNtQWIezEXjWJIFnsqHWsIEmI0Dp35FDkiRX4ktw7AYz5ROnoDZ85JURBA/VB+AIhu/bOjgwoJ7YDo5GoGSJMwJ0IKmZnCgLWCYwQrAppUMyNnWEVqEQkAHfwBRMVEXLtuyWSzZaa6zCw9gGDnTAIDPl4DVN0KRU6B1FMj+DD4ZXMBkVGKUqfInIKdpYjgmYpCkt13ROuWSb1tlOdLblWraNxyoEs6oYkH/DWFQgeR0i2USrRn+lqZiAcbgPHyBU298or3EaiRX4GfLV/vO4XcN1l9Yi6nAdu1NjdLtyyiXXctG5FtIdbYRq8BkKzYI+GBjT2r8gu2jNXNA7bTDEuWKKr2gHNqSutM8Czz4h+tCIjEU7jAeFek8+8bWLaKB6D0JHeSxMCQNjDJqxkEKxFLrJ5MIBqviOzaClzpViUFIbDErpGPmQ2BWKOVJaacnsGvvTWistqwel5VK64AMGJVHgMB4V0yZx7rSKkTT4PQiCQeZERz3FuNzzWAL+76vJf5r8p8l/mh4DAQ==";
@@ -521,9 +535,7 @@ class DreameDeviceCard extends HTMLElement {
     const cacheKey = hass.connection || hass;
     try {
       if (retry) registryCache.delete(cacheKey);
-      if (!registryCache.has(cacheKey)) registryCache.set(cacheKey, Promise.all([
-        hass.callWS({ type: "config/device_registry/list" }), hass.callWS({ type: "config/entity_registry/list" }),
-      ]));
+      if (!registryCache.has(cacheKey)) registryCache.set(cacheKey, quickRegistry(hass, DREAME_DOMAIN));
       const [devices, entries] = await registryCache.get(cacheKey);
       if (!isCurrent()) return;
       this._entries = entries;
@@ -1027,7 +1039,7 @@ class DreameDeviceCardEditor extends HTMLElement {
     if (this.style) this.style.colorScheme = hass?.themes?.darkMode ? "dark" : "light"; // lists open in HA's dark/light mode
     if (hass.callWS && !this._loadingRegistry && !this._devices) {
       this._loadingRegistry = true;
-      Promise.all([hass.callWS({ type: "config/device_registry/list" }), hass.callWS({ type: "config/entity_registry/list" })])
+      quickRegistry(hass, DREAME_DOMAIN)
         .then(([devices, entries]) => { this._devices = devices; this._entries = entries; this._render(); })
         .catch(() => { this._loadingRegistry = false; });
     }
