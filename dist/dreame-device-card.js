@@ -913,28 +913,23 @@ const DREAME_STYLES = `
   :host{display:block;font-family:var(--paper-font-body1_-_font-family,system-ui);color:var(--primary-text-color)}
   ha-card{display:block; overflow:hidden; border:1px solid var(--divider-color); box-sizing:border-box}
   .dreame-brand{display:flex;justify-content:flex-start;align-items:center;direction:ltr;text-align:left;min-height:20px;max-height:22px}.dreame-brand img{display:block;width:120px;height:18px;max-width:100%;object-fit:contain;background:transparent;padding:0;border-radius:0;box-sizing:border-box}.dreame-brand-fallback{display:none;font-size:14px;font-weight:700;letter-spacing:.06em;line-height:20px;white-space:nowrap}/* Transparent official SVG wordmark; gentle light outline retains readability in dark HA themes without a white rectangle. */ha-card[data-dark-mode=true] .dreame-brand img{filter:invert(1) hue-rotate(180deg)}.dreame-brand.logo-failed img{display:none}.dreame-brand.logo-failed .dreame-brand-fallback{display:inline}
-  .summary,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}.metric{display:grid;grid-template-columns:24px 1fr;gap:6px 10px;align-items:center;padding:12px;border-radius:16px;background:var(--secondary-background-color);min-width:0}.metric ha-icon{grid-row:span 2;color:var(--primary-color)}.metric span{font-size:11px;color:var(--secondary-text-color)}.metric strong{font-size:15px;overflow-wrap:anywhere}
-  .hero{display:flex; justify-content:center}.hero svg{height:100%;max-width:100%}.hero img{height:100%;max-width:100%;object-fit:contain}
-  nav{display:flex; background:var(--secondary-background-color)}nav button{flex:1; min-width:0; border:0; background:transparent}nav button[aria-selected=true]{background:var(--ha-card-background,var(--card-background-color)); color:var(--primary-color)}
-  button,input,select{font:inherit;color:inherit}option{background-color:var(--primary-background-color,#fff);color:var(--primary-text-color,#111)}button{cursor:pointer;border:1px solid var(--divider-color);border-radius:12px;background:var(--secondary-background-color);min-height:44px;padding:10px 14px}button:disabled,input:disabled,select:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--primary-color);outline-offset:3px}
-  .actions{display:flex; flex-wrap:wrap}.action{display:flex; align-items:center; justify-content:center; gap:7px; flex:1 1 120px}.action ha-icon{--mdc-icon-size:20px;color:var(--primary-color)}
-  .row{display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--divider-color)}.row>span:first-child{flex:1;min-width:0}.input{flex:0 1 58%;min-width:0}.input select{width:100%;text-overflow:ellipsis}.input:has(input[type=checkbox]){flex:none;display:flex;align-items:center;gap:8px}select,input[type=time]{border:1px solid var(--divider-color); background:var(--secondary-background-color); min-height:44px; box-sizing:border-box; max-width:100%}input[type=range]{width:100%;accent-color:var(--primary-color);min-height:32px;margin:0}.levels{display:flex; justify-content:space-between; color:var(--secondary-text-color)}.levels .selected{color:var(--primary-color);font-weight:700}
-  summary{cursor:pointer; min-height:44px; line-height:44px}.muted,small{color:var(--secondary-text-color); line-height:1.6}.notice,.confirmation{font-size:13px;line-height:1.6;padding:12px;border-radius:12px;background:var(--secondary-background-color)}.notice button{font-size:12px}.alert{display:flex;align-items:center;gap:8px;font-size:13px;padding:12px;margin-bottom:8px;background:var(--secondary-background-color);border-inline-start:3px solid var(--error-color);border-radius:8px}.alert ha-icon,.danger{color:var(--error-color)}.consumable{border:1px solid var(--divider-color)}.consumable .row{border:0}.consumable progress{width:100%; height:8px}.consumable small{display:block;margin:4px 0 12px}.consumable .action{width:100%}footer{text-align:center; color:var(--secondary-text-color); line-height:1.6}
+  .summary,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}.metric{display:grid;grid-template-columns:24px 1fr;gap:6px 10px;align-items:center;padding:12px;border-radius:16px;background:var(--secondary-background-color);min-width:0}.metric ha-icon{grid-row:span 2;color:var(--primary-color)}.metric span{font-size:11px;color:var(--secondary-text-color)}.metric strong{font-size:15px;overflow-wrap:anywhere}.hero svg{height:100%;max-width:100%}.hero img{height:100%;max-width:100%;object-fit:contain}
+  nav{display:flex; background:var(--secondary-background-color)}nav button{flex:1; min-width:0; border:0; background:transparent}
+  button,input,select{font:inherit;color:inherit}option{background-color:var(--primary-background-color,#fff);color:var(--primary-text-color,#111)}button{cursor:pointer;border:1px solid var(--divider-color);border-radius:12px;background:var(--secondary-background-color);min-height:44px;padding:10px 14px}button:disabled,input:disabled,select:disabled{opacity:.45;cursor:not-allowed}.action{display:flex; align-items:center; justify-content:center; gap:7px; flex:1 1 120px}.action ha-icon{--mdc-icon-size:20px;color:var(--primary-color)}.row>span:first-child{flex:1;min-width:0}.input{flex:0 1 58%;min-width:0}.input select{width:100%;text-overflow:ellipsis}.input:has(input[type=checkbox]){flex:none;display:flex;align-items:center;gap:8px}input[type=range]{width:100%;accent-color:var(--primary-color);min-height:32px;margin:0}.levels{display:flex; justify-content:space-between; color:var(--secondary-text-color)}.levels .selected{color:var(--primary-color);font-weight:700}.notice,.confirmation{font-size:13px;line-height:1.6;padding:12px;border-radius:12px;background:var(--secondary-background-color)}.notice button{font-size:12px}.alert{display:flex;align-items:center;gap:8px;font-size:13px;padding:10px 12px;margin-bottom:8px;background:color-mix(in srgb,var(--error-color) 12%,transparent);color:var(--error-color);border-radius:12px}.alert ha-icon,.danger{color:var(--error-color)}.consumable{border:1px solid var(--divider-color)}.consumable .row{border:0}.consumable small{display:block;margin:4px 0 12px}.consumable .action{width:100%}
   /* Compact native-card presentation; HA theme owns the colors and surface. */
   ha-card{padding:16px;border-radius:var(--ha-card-border-radius,18px)}
   header{display:flex;direction:ltr;align-items:center;justify-content:space-between;gap:12px;text-align:start;min-height:82px}
-  .heading{flex:1;min-width:0;direction:ltr;text-align:left}.eyebrow{font-size:9px;letter-spacing:.14em}h2{font-size:19px;margin:6px 0;overflow-wrap:anywhere}.activity{font-size:14px;min-height:18px}
-  .hero{flex:0 0 62px}.hero svg,.hero img{width:100%;height:100%;object-fit:contain}
+  .heading{flex:1;min-width:0;direction:ltr;text-align:left}.eyebrow{font-size:9px;letter-spacing:.14em}h2{font-size:19px;margin:6px 0;overflow-wrap:anywhere}.hero svg,.hero img{width:100%;height:100%;object-fit:contain}
   .summary{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0 14px}.summary .metric{display:flex;gap:6px;padding:0;background:transparent;border-radius:0}.summary .metric span{font-size:11px}.summary .metric strong{font-size:12px;font-weight:500}.summary ha-icon{--mdc-icon-size:16px}
-  nav{border-radius:10px;padding:3px;gap:2px}nav button{font-size:11px;border-radius:8px;padding:8px 4px;min-height:40px}nav button[aria-selected=true]{box-shadow:none}
-  .panel{padding-top:12px}.actions{gap:6px;margin-bottom:6px}.action{flex-basis:105px;font-size:11px;min-height:44px;padding:8px;border-radius:10px}.row{padding:8px 0;gap:10px;font-size:12px}.input{flex-basis:54%}select,input[type=time]{padding:7px;font-size:12px;border-radius:8px}.levels{font-size:10px}
-  details{margin-top:6px}summary{font-size:12px}h3{font-size:14px;margin:16px 0 8px}.metrics{margin-top:0;gap:8px}.metrics .metric{padding:8px 10px;border-radius:12px}.metrics .metric strong{font-size:13px}
+  nav{border-radius:10px;padding:3px;gap:2px}nav button{font-size:11px;border-radius:8px;padding:8px 4px;min-height:40px}nav button[aria-selected=true]{background:var(--pick-bg);color:var(--pick-fg);box-shadow:var(--pick-ring);font-weight:600}
+  .panel{padding-top:12px}.actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.action{flex-basis:105px;font-size:11px;min-height:44px;padding:8px;border-radius:10px}.row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--divider-color);padding:8px 0;gap:10px;font-size:12px}.input{flex-basis:54%}select,input[type=time]{border:1px solid var(--divider-color);background:var(--secondary-background-color);min-height:44px;box-sizing:border-box;max-width:100%;padding:7px;font-size:12px;border-radius:8px}.levels{font-size:10px}
+  details{margin-top:6px}summary{cursor:pointer;min-height:44px;line-height:44px;font-size:12px}h3{font-size:14px;margin:16px 0 8px}.metrics{margin-top:0;gap:8px}.metrics .metric strong{font-size:13px}
   /* Pop-up tiles: same proportions as the rest of the card; one line each, the text shrinks a little before it is cut. */
-  .metrics .metric{grid-template-columns:18px minmax(0,1fr);gap:2px 8px}.metrics .metric ha-icon{--mdc-icon-size:18px}
+  .metrics .metric{padding:8px 10px;border-radius:12px;grid-template-columns:18px minmax(0,1fr);gap:2px 8px}.metrics .metric ha-icon{--mdc-icon-size:18px}
   .metrics .metric span,.metrics .metric strong{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
   /* Tabs: one line each; a long name shrinks a little instead of wrapping or being cut. */
   nav button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .consumable{padding:4px 10px 10px;border-radius:12px;margin-bottom:10px}.notice,.confirmation,.alert{font-size:12px;padding:10px}.muted,small{font-size:11px}footer{margin-top:10px;font-size:9px}
+  .consumable{padding:4px 10px 10px;border-radius:12px;margin-bottom:10px}.notice,.confirmation,.alert{font-size:12px;padding:10px}.muted,small{color:var(--secondary-text-color);line-height:1.6;font-size:11px}footer{text-align:center;color:var(--secondary-text-color);line-height:1.6;margin-top:10px;font-size:9px}
   @media(max-width:380px){ha-card{padding:12px}.row{gap:8px}.input{flex-basis:54%}.hero{height:72px;flex-basis:54px}.metric strong{font-size:12px}}
   .panel{max-height:340px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overflow-anchor:none}
   /* Mobile uses Home Assistant's page scrolling: never trap or clip the bottom
@@ -942,16 +937,14 @@ const DREAME_STYLES = `
   @media(max-width:600px){.panel{max-height:none;overflow:visible;overscroll-behavior:auto}}
   /* Optional fixed card height (config: height): the card keeps one size on every tab and the panel scrolls. */
   :host([fixed-height]) ha-card{height:var(--dreame-card-height);display:flex;flex-direction:column}:host([fixed-height]) ha-card>*{flex-shrink:0}:host([fixed-height]) .panel{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
-  .setting-group{display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; background:transparent; text-align:start; border:0; font-size:12px}
   /* Rows and the Back button keep rounded corners, so the hover glow is round too, never a square. */
-  .setting-group{border-bottom:0;box-shadow:inset 0 -1px var(--divider-color);border-radius:10px;padding:10px 8px}
-  .subheading button{width:34px; height:34px; min-height:34px; border-radius:50%; display:grid; place-items:center; flex:none}
+  .setting-group{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:transparent;text-align:start;border:0;font-size:12px;border-bottom:0;box-shadow:inset 0 -1px var(--divider-color);border-radius:10px;padding:10px 8px}
   /* Room around the scrolling list, so a glow at its edge isn't cut off. */
   .panel{padding-inline:6px;margin-inline:-6px;padding-bottom:6px}
   .setting-group strong{font-weight:500}.setting-group small{display:block;font-size:10px;margin-top:4px;color:var(--secondary-text-color)}.setting-group ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
   .setting-value{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;font-size:11px;padding:7px;text-align:start;overflow-wrap:anywhere}.setting-value ha-icon{--mdc-icon-size:16px;flex-shrink:0}
-  .subheading{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px}.subheading button{padding:8px;border:0;background:transparent}.subheading ha-icon{--mdc-icon-size:20px}
-  .choice-list{display:grid;gap:8px}.choice-list button{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;text-align:start;padding:12px}.choice-list button[aria-pressed=true]{border-color:var(--primary-color);color:var(--primary-color)}.choice-list ha-icon{--mdc-icon-size:20px}
+  .subheading{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:8px}.subheading button{width:34px;height:34px;min-height:34px;border-radius:50%;display:grid;place-items:center;flex:none;padding:8px;border:0;background:transparent}.subheading ha-icon{--mdc-icon-size:20px}
+  .choice-list{display:grid;gap:8px}.choice-list button{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;text-align:start;padding:12px}.choice-list button[aria-pressed=true]{border-color:transparent;background:var(--pick-bg);color:var(--pick-fg);box-shadow:var(--pick-ring);font-weight:600}.choice-list ha-icon{--mdc-icon-size:20px}
   .save-choice{width:100%;margin-top:12px;font-size:12px}
   .action small{display:block;font-size:9px;line-height:1.4;margin-top:3px}
   /* Semantic state colors follow HA themes; no fixed app gold/green accents. */
@@ -961,17 +954,17 @@ const DREAME_STYLES = `
   ha-card[data-device-state=charging]{--dreame-activity-color:var(--state-binary_sensor-battery_charging-on-color,var(--state-active-color,var(--primary-color)))}
   ha-card[data-device-state=paused]{--dreame-activity-color:var(--state-vacuum-paused-color,var(--warning-color,var(--primary-color)))}
   ha-card[data-device-state=alert]{--dreame-activity-color:var(--state-binary_sensor-problem-on-color,var(--error-color))}
-  .activity{color:var(--dreame-activity-color)}.metric ha-icon,.action ha-icon{color:var(--secondary-text-color)}
+  .activity{font-size:14px;min-height:18px;color:var(--dreame-activity-color)}.metric ha-icon,.action ha-icon{color:var(--secondary-text-color)}
   .action[data-active=true] ha-icon{color:var(--dreame-activity-color)}
   .metric-clean_progress ha-icon,.metric-dry_progress ha-icon{color:var(--dreame-activity-color)}
   ha-card[data-device-state=charging] .metric-charging ha-icon{color:var(--dreame-activity-color)}
   ha-card[data-battery=low] .metric-battery ha-icon{color:var(--state-sensor-battery-low-color,var(--warning-color,var(--error-color)))}
   ha-card[data-device-state=offline] .metric-online{color:var(--disabled-text-color,var(--secondary-text-color));opacity:.65}
-  .consumable progress{accent-color:var(--success-color,var(--primary-color))}
+  .consumable progress{width:100%;height:8px;accent-color:var(--success-color,var(--primary-color))}
   /* Inherit the theme surface exactly; transparency/blur are theme decisions. */
   ha-card{position:relative;background:var(--ha-card-background,var(--card-background-color));box-shadow:var(--ha-card-box-shadow,none);border-color:var(--ha-card-border-color,var(--divider-color));backdrop-filter:var(--ha-card-backdrop-filter,var(--card-backdrop-filter,none));-webkit-backdrop-filter:var(--ha-card-backdrop-filter,var(--card-backdrop-filter,none))}
   ha-card{--dreame-badge-size:100px}
-  .device-badge{flex:0 0 calc(var(--dreame-badge-size) + 4px);text-align:center}.hero{position:relative;width:var(--dreame-badge-size);height:var(--dreame-badge-size);margin:auto;border-radius:50%;background:var(--secondary-background-color)}
+  .device-badge{flex:0 0 calc(var(--dreame-badge-size) + 4px);text-align:center}.hero{display:flex;justify-content:center;flex:0 0 62px;position:relative;width:var(--dreame-badge-size);height:var(--dreame-badge-size);margin:auto;border-radius:50%;background:var(--secondary-background-color)}
   .hero>svg:not(.progress-ring),.hero>img{position:absolute;inset:5px;width:calc(var(--dreame-badge-size) - 10px);height:calc(var(--dreame-badge-size) - 10px);object-fit:contain}
   .hero .progress-ring{position:absolute;inset:0;width:var(--dreame-badge-size);height:var(--dreame-badge-size);overflow:visible;transform:rotate(-90deg)}
   .progress-ring circle{fill:none;stroke:var(--divider-color);stroke-width:3}.progress-ring .progress-value{stroke:var(--dreame-activity-color);stroke-linecap:round}
@@ -982,7 +975,7 @@ const DREAME_STYLES = `
   ha-card .device-badge>.hero{width:var(--dreame-badge-size)!important;height:var(--dreame-badge-size)!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;aspect-ratio:1/1;flex:none!important;margin:auto!important;padding:0!important;border-radius:50%!important}
   ha-card .device-badge>.hero>img,ha-card .device-badge>.hero>svg:not(.progress-ring){position:absolute!important;inset:5px!important;width:calc(var(--dreame-badge-size) - 10px)!important;height:calc(var(--dreame-badge-size) - 10px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important}
   ha-card .device-badge>.hero>.progress-ring{inset:0!important;width:var(--dreame-badge-size)!important;height:var(--dreame-badge-size)!important}
-  .tank{border:1px solid var(--divider-color);border-radius:12px;padding:8px 12px;margin-bottom:10px}.tank .row{justify-content:flex-start;padding:4px 0;border:0;gap:8px}.tank ha-icon{--mdc-icon-size:20px;color:var(--secondary-text-color)}.tank-status{font-size:13px;margin:6px 0}.tank small{display:block;font-size:10px}.tank[data-alert=true]{border-color:var(--error-color)}.tank[data-alert=true] ha-icon,.tank[data-alert=true] .tank-status{color:var(--error-color)}
+  .tank{border:1px solid var(--divider-color);border-radius:12px;padding:8px 12px;margin-bottom:10px}.tank .row{justify-content:flex-start;padding:4px 0;border:0;gap:8px}.tank ha-icon{--mdc-icon-size:20px;color:var(--secondary-text-color)}.tank-status{font-size:13px;margin:6px 0}.tank small{display:block;font-size:10px}.tank{position:relative}.tank.tank[data-alert=true]{background-image:linear-gradient(color-mix(in srgb,var(--error-color) 16%,transparent),color-mix(in srgb,var(--error-color) 16%,transparent))}.tank[data-alert=true] .tank-status{color:var(--error-color)}
   /* Maintenance: tanks side by side, then one line per part, then alerts; every tile opens its sensor. */
   .mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mlist{display:grid;gap:8px}
   .mtile{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 10px;border:1px solid var(--divider-color);border-radius:12px;background:var(--secondary-background-color);margin:0}
@@ -994,11 +987,11 @@ const DREAME_STYLES = `
   .part .bar{display:block;height:5px;border-radius:3px;background:var(--divider-color);margin:4px 0 2px;overflow:hidden}.part .bar i{display:block;height:100%;border-radius:3px;background:var(--success-color,var(--primary-color))}
   .part small{display:block;font-size:10px;line-height:1.4;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .part .action{flex:none;min-height:30px;padding:4px 10px;font-size:11px;border-radius:999px}.part .action ha-icon{--mdc-icon-size:16px}
-  .mtile[data-alert=true]{border-color:var(--error-color)}.mtile[data-alert=true] ha-icon,.mtile[data-alert=true] .v{color:var(--error-color)}
+  .mtile{position:relative}.mtile[data-alert=true] .v{color:var(--error-color)}.mtile.mtile[data-alert=true]{background-image:linear-gradient(color-mix(in srgb,var(--error-color) 16%,transparent),color-mix(in srgb,var(--error-color) 16%,transparent))}
   .part[data-maintenance=required]{border-color:var(--warning-color,var(--error-color))}.part[data-maintenance=required] ha-icon,.part[data-maintenance=required] small{color:var(--warning-color,var(--error-color))}.part[data-maintenance=required] .bar i{background:var(--warning-color,var(--error-color))}
   .alert[data-more]{cursor:pointer}
   /* The status under the name, battery, connection and every reading open their sensor. */
-  .metric[data-more],.lnk{cursor:pointer}.lnk{border-radius:6px;padding:0 2px;transition:background .15s}.lnk:hover{background:color-mix(in srgb,var(--primary-color) 14%,transparent)}
+  .metric[data-more],.lnk{cursor:pointer}.lnk{border-radius:6px;padding:0 2px;transition:background .15s}.lnk:hover{background:color-mix(in srgb,var(--primary-color) 16%,transparent)}
   /* On/off settings are switches like on the other cards, not check marks. */
   input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:34px;height:20px;min-height:0;margin:0;border-radius:999px;background:var(--secondary-background-color);outline:1px solid var(--divider-color);cursor:pointer;transition:background .2s,outline-color .2s,box-shadow .2s}
   input[type=checkbox]::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:14px;height:14px;border-radius:50%;background:var(--secondary-text-color);transition:inset-inline-start .2s,background .2s}
@@ -1012,8 +1005,8 @@ const DREAME_STYLES = `
   .metric-online[data-connection=offline],.metric-online[data-connection=offline] ha-icon{color:var(--error-color,var(--red-color,#db4437));opacity:1}
   .metric-online[data-connection=unknown],.metric-online[data-connection=unknown] ha-icon{color:var(--disabled-text-color,var(--secondary-text-color))}
   /* Optional logo (config: logo): the same header as the JBL card, a 40px logo tile, the model in one line and the activity under it. */
-  header.with-logo{gap:12px;min-height:0;margin-top:-2px}header.with-logo .badge{flex:none;width:40px;height:40px;border-radius:10px;overflow:hidden}header.with-logo .badge img{display:block;width:100%;height:100%;object-fit:cover}
-  header.with-logo h2{font-size:1.1rem;font-weight:500;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header.with-logo .activity{font-size:.85rem;min-height:0;margin-top:2px}header.with-logo .native-link{min-height:22px}
+  header.with-logo{gap:12px;min-height:0;margin-top:-2px}header.with-logo .badge{flex:none;width:40px;height:40px;border-radius:var(--card-badge-radius, 10px);overflow:hidden}header.with-logo .badge img{display:block;width:100%;height:100%;object-fit:cover}
+  header.with-logo h2{font-size:var(--card-title-size, 1.1rem);font-weight:var(--card-title-weight, 500);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header.with-logo .activity{font-size:.85rem;min-height:0;margin-top:2px}header.with-logo .native-link{min-height:22px}
   /* Check boxes take the theme's switch colour (as HA's own toggles), not a fixed state colour. */
   input[type=checkbox]{accent-color:var(--switch-checked-color,var(--primary-color))}
   /* With a logo the device picture sits on the left under the header, the battery and connection beside it. */
@@ -1129,14 +1122,20 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
   const TAG = 'dreame-device-card';
   // Hover: anything you can tap gets a soft shadow and a ring in the card's own accent; tabs too.
   const CSS = `
+    /* The shared design rules of these cards (one template for all of them):
+       hover: --card-hover (a glow in the card's colour, a ring and a light fill); keyboard focus: the same ring;
+       selected (a chosen tab, mode, option or day): --pick-bg / --pick-fg / --pick-ring, a light tint and ring in the card's colour;
+       header: the logo 40px with --card-badge-radius corners, the title --card-title-size / --card-title-weight, the line under it --card-sub-size. */
     /* The logo in the header opens the device's page in Settings. */
     :is(.head, header) .badge { cursor: pointer; transition: box-shadow .2s ease; }
-    :is(.head, header) .badge:hover { box-shadow: var(--card-glow); }
+    :is(.head, header) .badge:hover { box-shadow: var(--card-hover); }
     /* An icon keeps its place while it loads, so the text beside it never gets narrower afterwards. */
     ha-icon:not([hidden]) { min-width: var(--mdc-icon-size, 24px); min-height: var(--mdc-icon-size, 24px); }
-    :host { --card-glow: 0 6px 18px rgba(0,0,0,.35), 0 0 0 1px color-mix(in srgb, var(--primary-color) 45%, transparent); }
-    :where(button, [role="button"], [role="tab"], select, a[href]) { transition: box-shadow .2s ease, background-color .2s ease, border-color .2s ease; }
-    :where(button, [role="button"], [role="tab"], select, a[href]):not(:disabled):not([disabled]):hover { box-shadow: var(--card-glow); }
+    :host { --card-glow: 0 4px 14px color-mix(in srgb, var(--primary-color) 30%, transparent), 0 0 0 1px color-mix(in srgb, var(--primary-color) 45%, transparent); --card-hover: var(--card-glow), inset 0 0 0 999px color-mix(in srgb, var(--primary-text-color) 6%, transparent); --pick-bg: color-mix(in srgb, var(--primary-color) 20%, transparent); --pick-fg: color-mix(in srgb, var(--primary-color) 65%, var(--primary-text-color)); --pick-ring: inset 0 0 0 1px color-mix(in srgb, var(--primary-color) 45%, transparent); --card-title-size: 1.1rem; --card-title-weight: 500; --card-sub-size: .85rem; --card-badge-radius: 10px; }
+    :where(button, [role="button"], [role="tab"], select, a[href]) { -webkit-tap-highlight-color: transparent; transition: box-shadow .2s ease, background-color .2s ease, border-color .2s ease; }
+    :where(button, [role="button"], [role="tab"], select, a[href]):not(:disabled):not([disabled]):hover { box-shadow: var(--card-hover); }
+    /* Keyboard focus: the same ring on every card. */
+    :where(button, [role="button"], [role="tab"], select, input, summary, a[href]):focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   `;
   let sheet;
   const style = () => {
