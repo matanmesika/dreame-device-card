@@ -1128,12 +1128,12 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
        header: the logo 40px with --card-badge-radius corners, the title --card-title-size / --card-title-weight, the line under it --card-sub-size. */
     /* The logo in the header opens the device's page in Settings. */
     :is(.head, header) .badge { cursor: pointer; transition: box-shadow .2s ease; }
-    :is(.head, header) .badge:hover { box-shadow: var(--card-hover); }
+    /* The header logo and the device picture stay tappable but do not light up under the mouse. */
     /* An icon keeps its place while it loads, so the text beside it never gets narrower afterwards. */
     ha-icon:not([hidden]) { min-width: var(--mdc-icon-size, 24px); min-height: var(--mdc-icon-size, 24px); }
     :host { --card-glow: 0 4px 14px color-mix(in srgb, var(--primary-color) 30%, transparent), 0 0 0 1px color-mix(in srgb, var(--primary-color) 45%, transparent); --card-hover: var(--card-glow), inset 0 0 0 999px color-mix(in srgb, var(--primary-text-color) 6%, transparent); --pick-bg: color-mix(in srgb, var(--primary-color) 20%, transparent); --pick-fg: color-mix(in srgb, var(--primary-color) 65%, var(--primary-text-color)); --pick-ring: inset 0 0 0 1px color-mix(in srgb, var(--primary-color) 45%, transparent); --card-title-size: 1.1rem; --card-title-weight: 500; --card-sub-size: .85rem; --card-badge-radius: 10px; }
     :where(button, [role="button"], [role="tab"], select, a[href]) { -webkit-tap-highlight-color: transparent; transition: box-shadow .2s ease, background-color .2s ease, border-color .2s ease; }
-    :where(button, [role="button"], [role="tab"], select, a[href]):not(:disabled):not([disabled]):hover { box-shadow: var(--card-hover); }
+    :where(button, [role="button"], [role="tab"], select, a[href]):not(:disabled):not([disabled]):not(:where(.badge, .pic)):hover { box-shadow: var(--card-hover); }
     /* Keyboard focus: the same ring on every card. */
     :where(button, [role="button"], [role="tab"], select, input, summary, a[href]):focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   `;
@@ -1209,6 +1209,16 @@ if (!window.customCards.some((c) => c.type === "dreame-device-card")) window.cus
     setTimeout(() => {
       if (!card.isConnected) return;
       card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // Cards above it can still be loading and grow, which pushes this one away: keep it in the middle while the
+      // page settles (about 3 seconds), and stop as soon as the user scrolls, taps or types.
+      let held = true;
+      const release = () => { held = false; };
+      for (const ev of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(ev, release, { once: true, passive: true });
+      for (const t of [700, 1300, 2000, 3000]) setTimeout(() => {
+        if (!held || !card.isConnected) return;
+        const r = card.getBoundingClientRect();
+        if (Math.abs(r.top + r.height / 2 - innerHeight / 2) > 80) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, t);
       const ring = 'color-mix(in srgb, var(--primary-color) 70%, transparent)';
       card.animate([{ boxShadow: '0 0 0 0 transparent' }, { boxShadow: `0 0 0 3px ${ring}`, offset: 0.25 }, { boxShadow: `0 0 0 3px ${ring}`, offset: 0.7 }, { boxShadow: '0 0 0 0 transparent' }], { duration: 2200, easing: 'ease-out' });
       q.delete('card'); q.delete('entity');
