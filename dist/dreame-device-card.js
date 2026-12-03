@@ -931,12 +931,12 @@ const DREAME_STYLES = `
   nav button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .consumable{padding:4px 10px 10px;border-radius:12px;margin-bottom:10px}.notice,.confirmation,.alert{font-size:12px;padding:10px}.muted,small{color:var(--secondary-text-color);line-height:1.6;font-size:11px}footer{text-align:center;color:var(--secondary-text-color);line-height:1.6;margin-top:10px;font-size:9px}
   @media(max-width:380px){ha-card{padding:12px}.row{gap:8px}.input{flex-basis:54%}.hero{height:72px;flex-basis:54px}.metric strong{font-size:12px}}
-  .panel{max-height:340px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overflow-anchor:none}
+  .panel{max-height:340px;overflow-y:auto;overscroll-behavior:auto;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overflow-anchor:none}
   /* Mobile uses Home Assistant's page scrolling: never trap or clip the bottom
      settings rows and footer behind a 340px nested scroll region on iPhone. */
   @media(max-width:600px){.panel{max-height:none;overflow:visible;overscroll-behavior:auto}}
   /* Optional fixed card height (config: height): the card keeps one size on every tab and the panel scrolls. */
-  :host([fixed-height]) ha-card{height:var(--dreame-card-height);display:flex;flex-direction:column}:host([fixed-height]) ha-card>*{flex-shrink:0}:host([fixed-height]) .panel{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+  :host([fixed-height]) ha-card{height:var(--dreame-card-height);display:flex;flex-direction:column}:host([fixed-height]) ha-card>*{flex-shrink:0}:host([fixed-height]) .panel{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:auto}
   /* Rows and the Back button keep rounded corners, so the hover glow is round too, never a square. */
   .setting-group{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:transparent;text-align:start;border:0;font-size:12px;border-bottom:0;box-shadow:inset 0 -1px var(--divider-color);border-radius:10px;padding:10px 8px}
   /* Room around the scrolling list, so a glow at its edge isn't cut off. */
