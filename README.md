@@ -58,7 +58,10 @@ The card only shows Home Assistant entities that already exist. It never talks t
 
 ## Requirements
 
-The **[Dreame Wet & Dry integration](https://github.com/matanmesika/dreame-wet-dry-vacuum-home-assistant)**, installed and connected to your device. The card reads that integration's entities.
+The card works with any integration that gives your floor washer Home Assistant entities:
+
+- **With the [Dreame Wet & Dry Vacuum integration](https://github.com/morcus/dreame-wet-dry-vacuum-home-assistant):** nothing to set up. The card finds your device and connects every part of the card by itself (see *Automatic* below).
+- **With any other integration** (for example Tuya Local or a template): pick the device in the card editor and choose an entity for each part you want to see (see *Other integrations* below). Parts without an entity are hidden.
 
 ## Installation
 
@@ -108,14 +111,33 @@ entities:
   suction: select.h15_pro_heat_suction_setting
 ```
 
-With a device selected, controls (buttons, selects, switches, numbers) must belong to that Dreame. Read-only sensors can come from anywhere, for example a template sensor.
+With a device selected, controls (buttons, selects, switches, numbers) must belong to that device. Read-only sensors can come from anywhere, for example a template sensor.
+
+### Other integrations
+
+For a floor washer that another integration adds to Home Assistant, name the device (the editor lists every device that has a `vacuum` entity) or its `vacuum` entity, and choose the entities:
+
+```yaml
+type: custom:dreame-device-card
+model: H15                     # the layout to use: H15 or H14
+entity: vacuum.floor_washer    # or device_id: <id>
+entities:
+  vacuum: vacuum.floor_washer
+  battery: sensor.floor_washer_battery
+  work: sensor.floor_washer_status
+  online: binary_sensor.floor_washer_online
+  mode: select.floor_washer_mode
+```
+
+Nothing is found automatically here: every part shows only once you choose its entity, and controls must belong to the device you named.
 
 ### Options
 
 | Option | Default | Description |
 | --- | --- | --- |
 | `model` | `H15` | `H15`, `H14` or `auto` (detect from the device). |
-| `device_id` | automatic | The Home Assistant device to show. Needed only with two devices of the same model. |
+| `device_id` | automatic | The Home Assistant device to show. Needed with two devices of the same model, or for a device of another integration (or use `entity`). |
+| `entity` | – | The device's `vacuum` entity, instead of `device_id`. |
 | `title` | device name | Heading shown above the activity. |
 | `language` | Home Assistant language | `en` or `he`. |
 | `height` | automatic | Fixed card height in pixels. Every tab keeps the same size and the content scrolls inside. Leave it out to let the card grow with each tab. |
@@ -209,4 +231,4 @@ The Dreame logo ships inside the card; no image is loaded from the internet. Thi
 
 **גובה קבוע:** `height: 720` שומר על אותו גודל כרטיס בכל הלשוניות, והתוכן נגלל בתוכו.
 
-נדרשת האינטגרציה [Dreame Wet & Dry](https://github.com/matanmesika/dreame-wet-dry-vacuum-home-assistant). הכרטיס לא יוצר חיישנים ולא פונה לענן. הוא מציג רק ישויות קיימות.
+**עם כל אינטגרציה:** עם האינטגרציה [Dreame Wet & Dry Vacuum](https://github.com/morcus/dreame-wet-dry-vacuum-home-assistant) הכול נמצא לבד. במכשיר של אינטגרציה אחרת בוחרים בעורך את המכשיר (או את ישות ה-`vacuum` שלו) וישות לכל חלק בכרטיס; חלק בלי ישות לא מוצג. הכרטיס לא יוצר חיישנים ולא פונה לענן. הוא מציג רק ישויות קיימות.
