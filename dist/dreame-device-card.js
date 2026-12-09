@@ -1,11 +1,14 @@
 /* Work-in-progress presentation only. No cloud requests or raw property writes. */
 const DREAME_DOMAIN = "dreame_wet_dry_vacuum";
-// The devices come from what Home Assistant already gave the page; only this integration's entity entries are read
-// (for their unique ids), not the whole registry of every entity in the house (over a megabyte on a big system).
+// The devices come from what Home Assistant already gave the page; only the entity entries the card can use are read
+// (the Dreame integration's, the chosen device's and the entities set in the card), not the whole registry of every
+// entity in the house (over a megabyte on a big system).
 // Older Home Assistant, or before the page has the lists: the full lists, as before.
-const quickRegistry = async (hass, domain) => {
+const quickRegistry = async (hass, domain, config = {}) => {
   const devices = Object.values(hass.devices || {});
-  const ids = Object.values(hass.entities || {}).filter((e) => e.platform === domain).map((e) => e.entity_id);
+  const chosen = new Set([config.entity, ...Object.values(config.entities || {})].filter(Boolean));
+  const ids = Object.values(hass.entities || {}).filter((e) => e.platform === domain || chosen.has(e.entity_id) ||
+    (config.device_id && e.device_id === config.device_id)).map((e) => e.entity_id);
   if (devices.length && ids.length) {
     try {
       const got = await hass.callWS({ type: "config/entity_registry/get_entries", entity_ids: ids });
@@ -74,7 +77,7 @@ const TEXT = {
     scheduled_wash: "ניקוי מתוזמן", scheduled_dry: "ייבוש מתוזמן", repeat: "חזרה על תזמון", schedule_time: "שעת תזמון",
     start_clean: "ניקוי עצמי", resume_clean: "המשך ניקוי", stop_clean: "עצירת ניקוי", start_dry: "הפעלת ייבוש", stop_dry: "עצירת ייבוש",
     arm_smart: "זרוע — מצב חכם", arm_hot: "זרוע — מים חמים", arm_suction: "זרוע — שאיבה", arm_custom: "זרוע — מותאם אישית",
-    device_type: "סוג מכשיר", device: "מכשיר", profile_note: "שינוי סוג המכשיר מאפס את בחירת הישויות הידנית. המיפוי נעשה לפי מזהי האינטגרציה.",
+    device_type: "סוג מכשיר", device: "מכשיר", profile_note: "שינוי סוג המכשיר מאפס את בחירת הישויות הידנית. עם האינטגרציה Dreame Wet & Dry Vacuum הכול נמצא לבד; במכשיר של אינטגרציה אחרת בוחרים למטה ישות לכל חיווי.",
     filter: "פילטר", brush: "מברשת גליל", reset_filter: "איפוס פילטר", reset_brush: "איפוס מברשת",
     clean_progress: "התקדמות ניקוי עצמי", dry_progress: "התקדמות ייבוש", clean_count: "מספר ניקיונות", runtime: "זמן עבודה מצטבר",
     advanced: "הגדרות נוספות ותזמון", alerts: "התראות פעילות", no_alerts: "אין התראות פעילות מדווחות",
@@ -116,7 +119,7 @@ const TEXT = {
     scheduled_wash: "Scheduled wash mode", scheduled_dry: "Scheduled dry mode", repeat: "Schedule repeat", schedule_time: "Scheduled time",
     start_clean: "Self-clean", resume_clean: "Resume cleaning", stop_clean: "Stop cleaning", start_dry: "Start drying", stop_dry: "Stop drying",
     arm_smart: "Lifting arm — Smart", arm_hot: "Lifting arm — Hot Water", arm_suction: "Lifting arm — Suction", arm_custom: "Lifting arm — Custom",
-    device_type: "Device type", device: "Device", profile_note: "Changing device type resets manual entity selections. Mapping uses integration registry IDs.",
+    device_type: "Device type", device: "Device", profile_note: "Changing device type resets manual entity selections. With the Dreame Wet & Dry Vacuum integration everything is found by itself; for a device of another integration, choose an entity for each indicator below.",
     filter: "Filter", brush: "Roller brush", reset_filter: "Reset filter", reset_brush: "Reset brush",
     clean_progress: "Self-cleaning progress", dry_progress: "Drying progress", clean_count: "Clean count", runtime: "Total working time",
     advanced: "More settings & scheduling", alerts: "Active alerts", no_alerts: "No reported active alerts",
@@ -243,14 +246,22 @@ function validateConfig(config) {
   return { ...config, entities: { ...entities } };
 }
 
+/** A device of the Dreame Wet & Dry Vacuum integration (found and mapped automatically). */
+function isDreameDevice(device, entries) {
+  return !!device && entries.some((e) => e.device_id === device.id && e.platform === DREAME_DOMAIN);
+}
+
 function resolveDevice(config, devices, entries) {
   const requested = config.model || "H15";
   const matches = (device) => device && (requested === "auto" ? !!deviceProfile(device, entries) : deviceProfile(device, entries) === requested) &&
-    entries.some((e) => e.device_id === device.id && e.platform === DREAME_DOMAIN);
-  if (config.device_id) return devices.find((d) => d.id === config.device_id && matches(d));
+    isDreameDevice(device, entries);
+  // A device of another integration is used only when the card names it (device or main entity); its entities are
+  // then set in the card. With the Dreame integration everything is found automatically.
+  const other = (device) => !!device && !isDreameDevice(device, entries) && requested !== "auto";
+  if (config.device_id) return devices.find((d) => d.id === config.device_id && (matches(d) || other(d)));
   if (config.entity) {
-    const entry = entries.find((e) => e.entity_id === config.entity && e.platform === DREAME_DOMAIN);
-    return devices.find((d) => d.id === entry?.device_id && matches(d));
+    const entry = entries.find((e) => e.entity_id === config.entity);
+    return devices.find((d) => d.id === entry?.device_id && (matches(d) || other(d)));
   }
   const candidates = devices.filter(matches);
   return candidates.length === 1 ? candidates[0] : undefined;
@@ -268,12 +279,13 @@ function resolveRoles(device, entries, overrides = {}, profile = deviceProfile(d
     }
   }
   // Display-only sensors can use helpers; write controls must belong
-  // to the currently selected Dreame, never another network appliance.
+  // to the currently selected device (its Dreame entities, for a Dreame device), never another network appliance.
   const safeOverrides = {};
+  const dreame = isDreameDevice(device, entries);
   for (const [role, entityId] of Object.entries(overrides)) {
     const domain = profileRoles(profile)[role]?.[0];
     if (["button", "select", "switch", "number"].includes(domain)) {
-      if (!device || !entries.some((entry) => entry.device_id === device.id && entry.platform === DREAME_DOMAIN &&
+      if (!device || !entries.some((entry) => entry.device_id === device.id && (!dreame || entry.platform === DREAME_DOMAIN) &&
         entry.entity_id === entityId && !entry.disabled_by && !entry.hidden_by)) continue;
     }
     safeOverrides[role] = entityId;
@@ -536,12 +548,16 @@ class DreameDeviceCard extends HTMLElement {
     const cacheKey = hass.connection || hass;
     try {
       if (retry) registryCache.delete(cacheKey);
-      if (!registryCache.has(cacheKey)) registryCache.set(cacheKey, quickRegistry(hass, DREAME_DOMAIN));
-      const [devices, entries] = await registryCache.get(cacheKey);
+      // The cached lists hold the entities this configuration needs; another configuration reads its own.
+      const key = JSON.stringify([this._config.device_id, this._config.entity, this._config.entities]);
+      const cached = registryCache.get(cacheKey);
+      if (!cached || cached.key !== key) registryCache.set(cacheKey, { key, lists: quickRegistry(hass, DREAME_DOMAIN, this._config) });
+      const [devices, entries] = await registryCache.get(cacheKey).lists;
       if (!isCurrent()) return;
       this._entries = entries;
       this._device = resolveDevice(this._config, devices, entries);
-      this._detectedProfile = deviceProfile(this._device, entries);
+      this._detectedProfile = deviceProfile(this._device, entries) ||
+        (this._device && ["H15", "H14"].includes(this._config.model) ? this._config.model : undefined);
       this._roles = resolveRoles(this._device, entries, this._config.entities, this._detectedProfile);
       this._alerts = entries.filter((e) => this._device && e.device_id === this._device.id && e.platform === DREAME_DOMAIN &&
         /^binary_sensor\./.test(e.entity_id) && /_h15_(warn|error)_\d+_\d+$/.test(e.unique_id) && !e.disabled_by && !e.hidden_by);
@@ -1031,13 +1047,18 @@ class DreameDeviceCardEditor extends HTMLElement {
     this._hass = hass;
     const scheme = hass?.themes?.darkMode ? "dark" : "light"; // lists open in HA's dark/light mode
     if (this.style && this.style.colorScheme !== scheme) this.style.colorScheme = scheme;
-    if (hass.callWS && !this._loadingRegistry && !this._devices) {
-      this._loadingRegistry = true;
-      quickRegistry(hass, DREAME_DOMAIN)
-        .then(([devices, entries]) => { this._devices = devices; this._entries = entries; this._render(); })
-        .catch(() => { this._loadingRegistry = false; });
-    }
+    this._loadRegistry();
     this._render();
+  }
+  /** The device list and the entity entries of the Dreame integration and of the chosen device (again when it changes). */
+  _loadRegistry() {
+    const hass = this._hass;
+    const key = this._config?.device_id || "";
+    if (!hass?.callWS || this._loadingRegistry === key || this._loadedFor === key) return;
+    this._loadingRegistry = key;
+    quickRegistry(hass, DREAME_DOMAIN, this._config || {})
+      .then(([devices, entries]) => { this._devices = devices; this._entries = entries; this._loadedFor = key; this._loadingRegistry = undefined; this._render(); })
+      .catch(() => { this._loadingRegistry = undefined; });
   }
   _t(key) { return TEXT[this._config?.language || (this._hass?.language?.startsWith("he") ? "he" : "en")][key] || key; }
   _change(event) {
@@ -1065,6 +1086,7 @@ class DreameDeviceCardEditor extends HTMLElement {
     } else return;
     this._config = validateConfig(config);
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true }));
+    this._loadRegistry();
     this._render();
   }
   _picker(role) {
@@ -1074,8 +1096,9 @@ class DreameDeviceCardEditor extends HTMLElement {
     // Manual read-only helpers can come from elsewhere. Controls must be
     // bound to the selected Dreame, so exclude other appliances from pickers.
     const restrict = this._config.device_id && ["button", "select", "switch", "number"].includes(domain);
+    const dreame = (this._entries || []).some((e) => e.device_id === this._config.device_id && e.platform === DREAME_DOMAIN);
     const matching = restrict ? new Set((this._entries || []).filter((e) => e.device_id === this._config.device_id &&
-      e.platform === DREAME_DOMAIN && !e.disabled_by && !e.hidden_by).map((e) => e.entity_id)) : null;
+      (!dreame || e.platform === DREAME_DOMAIN) && !e.disabled_by && !e.hidden_by).map((e) => e.entity_id)) : null;
     const entries = Object.entries(this._hass?.states || {}).filter(([id]) => id.startsWith(`${domain}.`) &&
       (!matching || matching.has(id)));
     if (selected && (!matching || matching.has(selected)) && !entries.some(([id]) => id === selected)) {
@@ -1090,7 +1113,11 @@ class DreameDeviceCardEditor extends HTMLElement {
     if (["INPUT", "SELECT"].includes(this.shadowRoot.activeElement?.tagName)) return;
     const lang = this._config.language || "";
     const profile = this._config.model || "H15";
-    const devices = (this._devices || []).filter((d) => profile === "auto" ? deviceProfile(d, this._entries) : deviceProfile(d, this._entries) === profile);
+    const dreame = (this._devices || []).filter((d) => profile === "auto" ? deviceProfile(d, this._entries) : deviceProfile(d, this._entries) === profile);
+    // Devices of other integrations that have a vacuum entity; their entities are then chosen below.
+    const vacuums = new Set(Object.values(this._hass?.entities || {}).filter((e) => e.device_id && e.entity_id.startsWith("vacuum.")).map((e) => e.device_id));
+    const others = profile === "auto" ? [] : (this._devices || []).filter((d) => vacuums.has(d.id) && !dreame.includes(d) && !isDreameDevice(d, this._entries || []));
+    const devices = [...dreame, ...others];
     const profilePicker = `<label>${this._t("device_type")}<select data-field="model">${["H15", "H14", "auto"].map((p) => `<option value="${p}" ${p === profile ? "selected" : ""}>${p === "auto" ? this._t("automatic") : p}</option>`).join("")}</select></label><label>${this._t("device")}<select data-field="device_id"><option value="">${this._t("automatic")}</option>${devices.map((d) => `<option value="${escapeHTML(d.id)}" ${d.id === this._config.device_id ? "selected" : ""}>${escapeHTML(d.name_by_user || d.name || d.model)}</option>`).join("")}</select></label><small>${this._t("profile_note")}</small>`;
     const groups = {
       status: ["vacuum", "battery", "work", "online", "charging", "clean_progress", "dry_progress", "clean_count", "runtime", "clean_today", "clean_week", "clean_sessions", "last_clean", "firmware"],
