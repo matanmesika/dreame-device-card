@@ -718,3 +718,58 @@ test('the Dreame logo ships with the card and is the default header tile', () =>
   assert.doesNotMatch(c.shadowRoot.innerHTML, /https?:\/\/[^"]+\.(svg|png|webp)/);
   get('validateConfig')({ logo: 'none' });
 });
+
+test('a device of another integration works when the card names it; its entities are set in the card', () => {
+  const devices = [{ id: 'other', model: 'Wet Dry X', identifiers: [['some_other', 'x']] }];
+  const entries = [
+    { device_id: 'other', platform: 'some_other', entity_id: 'vacuum.floor' },
+    { device_id: 'other', platform: 'some_other', entity_id: 'select.floor_mode' },
+    { device_id: 'elsewhere', platform: 'some_other', entity_id: 'select.tv_input' },
+  ];
+  const resolveDevice = get('resolveDevice');
+  assert.equal(resolveDevice({ device_id: 'other' }, devices, entries).id, 'other');
+  assert.equal(resolveDevice({ entity: 'vacuum.floor' }, devices, entries).id, 'other');
+  assert.equal(resolveDevice({ model: 'H14', entity: 'vacuum.floor' }, devices, entries).id, 'other');
+  // Never picked on its own, and not with automatic profile detection.
+  assert.equal(resolveDevice({}, devices, entries), undefined);
+  assert.equal(resolveDevice({ model: 'auto', device_id: 'other' }, devices, entries), undefined);
+  const roles = get('resolveRoles')(devices[0], entries,
+    { mode: 'select.floor_mode', suction: 'select.tv_input', battery: 'sensor.anything' }, 'H15');
+  assert.equal(roles.mode, 'select.floor_mode');   // a control of the chosen device
+  assert.equal(roles.suction, undefined);          // a control of another device is refused
+  assert.equal(roles.battery, 'sensor.anything');  // display-only values can come from anywhere
+  assert.equal(get('isDreameDevice')(devices[0], entries), false);
+});
+
+test('the registry read includes the chosen device and the entities set in the card', async () => {
+  const asked = [];
+  const hass = {
+    devices: { d: { id: 'd' } },
+    entities: {
+      a: { entity_id: 'vacuum.dreame', platform: 'dreame_wet_dry_vacuum' },
+      b: { entity_id: 'select.other_mode', platform: 'x', device_id: 'other' },
+      c: { entity_id: 'sensor.helper', platform: 'template' },
+      d: { entity_id: 'light.kitchen', platform: 'hue', device_id: 'lamp' },
+    },
+    callWS: async (msg) => { asked.push(msg); return {}; },
+  };
+  await get('quickRegistry')(hass, 'dreame_wet_dry_vacuum', { device_id: 'other', entities: { battery: 'sensor.helper' } });
+  assert.deepEqual([...asked[0].entity_ids].sort(), ['select.other_mode', 'sensor.helper', 'vacuum.dreame']);
+});
+
+test('the editor offers vacuums of other integrations and their own controls', () => {
+  const editor = new (elements.get('dreame-device-card-editor'))();
+  editor.setConfig({ model: 'H15', device_id: 'other' });
+  editor._devices = [{ id: 'other', name: 'Floor washer' }, { id: 'lamp', name: 'Lamp' }];
+  editor._entries = [
+    { device_id: 'other', platform: 'some_other', entity_id: 'select.floor_mode' },
+    { device_id: 'lamp', platform: 'hue', entity_id: 'select.lamp_effect' },
+  ];
+  editor._hass = { language: 'en', entities: { v: { entity_id: 'vacuum.floor', device_id: 'other' } },
+    states: { 'select.floor_mode': state('Off'), 'select.lamp_effect': state('Off') } };
+  assert.match(editor._picker('mode'), /select.floor_mode/);
+  assert.doesNotMatch(editor._picker('mode'), /select.lamp_effect/);
+  editor._render();
+  assert.match(editor.shadowRoot.innerHTML, /Floor washer/);
+  assert.doesNotMatch(editor.shadowRoot.innerHTML, />Lamp</);
+});
