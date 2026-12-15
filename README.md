@@ -2,6 +2,8 @@
 
 # Dreame Wet & Dry Dashboard
 
+> **Recommended installation:** From integration v0.2.4, the [Dreame Wet & Dry Vacuum integration](https://github.com/matanmesika/dreame-wet-dry-vacuum-home-assistant/releases/tag/v0.2.4) includes and registers the card automatically. Remove the standalone card resource if you switch to the bundled version.
+
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=matanmesika&repository=dreame-device-card&category=plugin)
 [![Release](https://img.shields.io/github/v/release/matanmesika/dreame-device-card)](https://github.com/matanmesika/dreame-device-card/releases/latest)
 
