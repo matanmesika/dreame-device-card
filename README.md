@@ -67,7 +67,11 @@ The card works with any integration that gives your floor washer Home Assistant 
 
 ## Installation
 
-### HACS (recommended)
+### Bundled integration (recommended)
+
+Search HACS for **Dreame Wet & Dry Vacuum**. Until the integration is listed in the default catalog, follow the [integration installation instructions](https://github.com/matanmesika/dreame-wet-dry-vacuum-home-assistant#install-through-hacs) to add it as a custom integration. From v0.2.4, the integration serves and registers the card automatically. Configure the device and select **Dreame Device Card** in the dashboard editor. Remove any old standalone card resource before switching.
+
+### Standalone HACS custom repository (legacy/development only)
 
 [![Open your Home Assistant instance and open a repository inside HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=matanmesika&repository=dreame-device-card&category=plugin)
 
@@ -77,7 +81,7 @@ The card works with any integration that gives your floor washer Home Assistant 
 
 HACS adds the resource `/hacsfiles/dreame-device-card/dreame-device-card.js` for you. Updates appear in HACS whenever a new release is published.
 
-### Manual
+### Standalone manual installation (legacy/development only)
 
 Copy `dist/dreame-device-card.js` and `dist/h15_pro_heat_app.png` to `<config>/www/community/dreame-device-card/`, then add `/local/community/dreame-device-card/dreame-device-card.js` as a **JavaScript module** under **Settings → Dashboards → ⋮ → Resources**. Don't register both the manual and the HACS resource.
 
@@ -227,7 +231,7 @@ The Dreame logo ships inside the card; no image is loaded from the internet. Thi
 
 כרטיס דשבורד ל־Home Assistant עבור שוטפי Dreame Wet & Dry (H15 Pro Heat ו־H14). הלשוניות והשמות זהים לאפליקציית Dreamehome, בעברית או באנגלית (`language: he`).
 
-**התקנה:** HACS → Custom repositories → `https://github.com/matanmesika/dreame-device-card` (סוג Dashboard) → Download, ואז רענון הדפדפן.
+**התקנה מומלצת:** החל מגרסת האינטגרציה 0.2.4, הכרטיס מותקן ונרשם אוטומטית כחלק מהאינטגרציה. חפשו ב־HACS את Dreame Wet & Dry Vacuum; כל עוד אינה מופיעה בקטלוג ברירת המחדל, השתמשו בהוראות ההתקנה של האינטגרציה. אין צורך בהתקנת כרטיס נפרדת.
 
 **הגדרה אוטומטית:** מוסיפים את הכרטיס, והוא מזהה לבד את המכשיר ואת כל הישויות שלו. **הגדרה ידנית:** בעורך הוויזואלי אפשר לבחור מכשיר, שפה, כותרת, **גובה קבוע לכרטיס**, וכל ישות בנפרד.
 
