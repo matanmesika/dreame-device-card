@@ -405,6 +405,35 @@ test('explicit H14/H15 profiles resolve renamed entities without mixing write do
   assert.throws(() => get('validateConfig')({ model: 'H14', entities: { suction: 'select.wrong' } }));
 });
 
+test('H14 Pro sensors keyed by Dreame property are found without manual entities', () => {
+  // Unique IDs exactly as the Dreame Wet & Dry integration creates them for an
+  // H14 Pro: property sensors use "<cloud id>_<siid>.<piid>", the rest use names.
+  const did = '-12345678';
+  const device = { id: 'h14', model: 'dreame.hold.w2306e', identifiers: [['dreame_wet_dry_vacuum', did]] };
+  const suffixes = {
+    sensor: ['3.1', '2.1', '1.29', '1.30', '1.54', '1.53', '4.2', '4.1', 'consumable_filter', 'consumable_front_brush'],
+    binary_sensor: ['online', 'charging', 'clean_water_empty', 'dirty_tank_full', 'dirty_tank_missing', 'dirty_tank_not_clean'],
+    number: ['clean_power', 'clean_water', 'volume'],
+    select: ['power_wheel'],
+    switch: ['custom_switch', 'auto_backwash', 'auto_dry_switch', 'time_dry_after_clean'],
+    button: ['start_self_clean', 'start_self_dry'],
+  };
+  const entries = Object.entries(suffixes).flatMap(([domain, list]) => list.map((suffix) => ({
+    device_id: 'h14', platform: 'dreame_wet_dry_vacuum', unique_id: `${did}_${suffix}`, entity_id: `${domain}.h14_${suffix.replace('.', '_')}`,
+  })));
+  assert.equal(get('deviceProfile')(device, entries), 'H14');
+  const roles = get('resolveRoles')(device, entries);
+  assert.deepEqual(Object.keys(get('H14_ROLES')).filter((role) => !roles[role]), []);
+  assert.equal(roles.battery, 'sensor.h14_3_1');
+  assert.equal(roles.work, 'sensor.h14_2_1');
+  assert.equal(roles.clean_progress, 'sensor.h14_1_29');
+  assert.equal(roles.errors, 'sensor.h14_4_2');
+  // A name-keyed entity still wins over the property alias, and the H15 profile ignores the aliases.
+  entries.push({ device_id: 'h14', platform: 'dreame_wet_dry_vacuum', unique_id: `${did}_battery`, entity_id: 'sensor.named_battery' });
+  assert.equal(get('resolveRoles')(device, entries).battery, 'sensor.named_battery');
+  assert.equal(get('resolveRoles')(device, entries, {}, 'H15').battery, undefined);
+});
+
 test('H15 card dependencies follow live custom mode and hot water values', () => {
   const c = card();
   c._roles.suction = 'select.suction'; c._roles.water = 'select.water';
